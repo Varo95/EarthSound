@@ -4,8 +4,8 @@ module EarthSound {
     requires com.sun.xml.bind;
     requires jakarta.xml.bind;
     requires java.desktop;
-    requires java.sql;
     requires java.youtube.downloader;
+    requires java.sql;
     requires jave.core;
     requires javafx.base;
     requires javafx.controls;

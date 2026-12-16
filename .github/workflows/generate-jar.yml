@@ -59,7 +59,7 @@ jobs:
         run: ./mvnw wrapper:wrapper
 
       - name: Build with Maven
-        run: ./mvnw clean package -Djavafx.platform=${{ matrix.javafx_platform }}
+        run: ./mvnw clean package "-Djavafx.platform=${{ matrix.javafx_platform }}"
 
       - name: Upload Linux Jar
         uses: actions/upload-release-asset@v1
