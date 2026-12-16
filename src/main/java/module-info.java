@@ -1,19 +1,21 @@
 module EarthSound {
+    requires com.h2database;
+    requires com.jfoenix;
     requires com.sun.xml.bind;
     requires jakarta.xml.bind;
     requires java.desktop;
+    requires java.sql;
+    requires java.youtube.downloader;
+    requires jave.core;
+    requires javafx.base;
     requires javafx.controls;
     requires javafx.fxml;
     requires javafx.graphics;
     requires javafx.media;
-    requires javafx.base;
     requires org.slf4j;
-    requires java.sql;
-    requires com.h2database;
-    requires com.jfoenix;
 
-    opens com.EarthSound.controllers to javafx.fxml, javafx.controls, javafx.graphics, javafx.media, javafx.base, com.jfoenix;
+    opens com.EarthSound.controllers to com.jfoenix, javafx.base, javafx.controls, javafx.fxml, javafx.graphics, javafx.media;
     opens com.EarthSound.models.beans to jakarta.xml.bind;
-    opens com.EarthSound.utils to jakarta.xml.bind, com.sun.xml.bind, com.sun.xml.bind.core;
+    opens com.EarthSound.utils to com.sun.xml.bind, com.sun.xml.bind.core, jakarta.xml.bind;
     exports com.EarthSound;
 }

@@ -34,7 +34,7 @@ public class App extends Application {
         try {
             result = fxmlLoader.load();
         } catch (IOException e) {
-            logger.error("Hubo un error al cargar la vista "+fxml+" con el mensaje:\n"+e.getMessage());
+            logger.error("Hubo un error al cargar la vista {} con el mensaje:\n{}", fxml, e.getMessage());
             Dialog.showError("ERROR", "Hubo un error al cargar la vista", "La vista " + fxml + " no pudo cargarse debido a:\n " + e.getMessage());
             result = null;
         }
@@ -70,7 +70,7 @@ public class App extends Application {
     }
 
     public static void main(String[] args) {
-        launch();
+        launch(args);
         SQL.disconnect();
     }
 }

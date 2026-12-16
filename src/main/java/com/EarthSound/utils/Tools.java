@@ -8,6 +8,15 @@ import com.EarthSound.interfaces.IBeans.ISong;
 import com.EarthSound.models.DAO.SQL.ArtistDAO;
 import com.EarthSound.models.DAO.SQL.GenreDAO;
 import com.EarthSound.models.beans.DataConnection;
+import com.github.kiulian.downloader.YoutubeDownloader;
+import com.github.kiulian.downloader.download.DownloadOptions;
+import com.github.kiulian.downloader.download.FileNames;
+import com.github.kiulian.downloader.model.videos.VideoInfo;
+import com.github.kiulian.downloader.model.videos.formats.Format;
+import ws.schild.jave.Encoder;
+import ws.schild.jave.MultimediaObject;
+import ws.schild.jave.encode.AudioAttributes;
+import ws.schild.jave.encode.EncodingAttributes;
 import com.jfoenix.controls.JFXButton;
 import jakarta.xml.bind.JAXBContext;
 import jakarta.xml.bind.JAXBException;
@@ -41,6 +50,7 @@ import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
@@ -510,16 +520,42 @@ public class Tools {
         return result;
     }
 
+    public static String downloadSong(){
+        try(final YoutubeDownloader yt = YoutubeDownloader.create()){
+            final String videoUrl = Dialog.showDialogString("Descargar canción de Youtube", "Introduce la URL de youtube completa", "");
+            final VideoInfo videoInfo = yt.videoInfo(videoUrl);
+            final Format audio = videoInfo.formats().bestAudio().orElseThrow(() -> new RuntimeException("No se encontró un formato de audio para el video con id: " + videoUrl));
+            final Path file = yt.download(audio, Paths.get("assets/songs", FileNames.of(videoInfo.details().title(), audio)), DownloadOptions.defaults().overwrite(true));
+            final Path mp3File = file.resolveSibling(file.getFileName().toString().replaceFirst("\\.[^.]+$", ".mp3"));
+
+            final AudioAttributes attributes = new AudioAttributes();
+            attributes.setCodec("libmp3lame");
+            attributes.setBitRate(192_000);
+            attributes.setChannels(2);
+            attributes.setSamplingRate(44_100);
+
+            final EncodingAttributes encodingAttributes = new EncodingAttributes();
+            encodingAttributes.setOutputFormat("mp3");
+            encodingAttributes.setAudioAttributes(attributes);
+
+            new Encoder().encode(new MultimediaObject(file.toFile()), mp3File.toFile(), encodingAttributes);
+
+            Files.delete(file);
+            return mp3File.toString();
+        } catch (Exception e) {
+            logger.error("Error al descargar el video de Youtube", e);
+            return null;
+        }
+    }
+
     public static void unKnow() {
         logger.error("Exception in thread main java.lang.NullPointerException at com.EarthSound.App.nullpointer.Null.method(Null.java:80000)\n" +
                 "at com.EarthSound.App.nullpointer.Null.main(NullExample.java:721298)");
         if (Desktop.isDesktopSupported()) {
             final Desktop desktop = Desktop.getDesktop();
             if (desktop.isSupported(Desktop.Action.BROWSE)) {
-                URI uri;
                 try {
-                    uri = new URI("https://youtu.be/dQw4w9WgXcQ");
-                    desktop.browse(uri);
+                    desktop.browse(new URI("https://youtu.be/dQw4w9WgXcQ"));
                 } catch (final URISyntaxException | IOException e) {
                     if (e.getClass().equals(URISyntaxException.class)) {
                         logger.error("La cadena introducida viola el código RFC2396 {}", e.getMessage());

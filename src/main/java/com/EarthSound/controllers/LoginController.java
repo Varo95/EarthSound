@@ -33,28 +33,28 @@ public class LoginController {
 
     @FXML
     protected void initialize() {
-        imageview.setImage(Tools.default_photo_user);
+        this.imageview.setImage(Tools.default_photo_user);
         //ToolTip to show password
-        toolTip = new Tooltip();
-        toolTip.setShowDelay(Duration.ZERO);
-        toolTip.setAutoHide(false);
-        toolTip.setMinWidth(50);
+        this.toolTip = new Tooltip();
+        this.toolTip.setShowDelay(Duration.ZERO);
+        this.toolTip.setAutoHide(false);
+        this.toolTip.setMinWidth(50);
         //------------------------
-        menu_admin.setOnAction(event -> {
-            if (tfnick.getText().equals(dc.getUser()) && tfpasswd.getText().equals(dc.getPassword())) {
-                tfnick.clear();
-                tfpasswd.clear();
+        this.menu_admin.setOnAction(event -> {
+            if (this.tfnick.getText().equals(dc.getUser()) && this.tfpasswd.getText().equals(dc.getPassword())) {
+                this.tfnick.clear();
+                this.tfpasswd.clear();
                 App.loadScene(new Stage(), "admin", "Administración", true, true);
             }
         });
-        tfnick.setOnKeyPressed(event -> {
+        this.tfnick.setOnKeyPressed(event -> {
             if (event.getCode() == KeyCode.ENTER) onClickLogin();
         });
-        tfpasswd.setOnKeyPressed(event -> {
+        this.tfpasswd.setOnKeyPressed(event -> {
             if (event.getCode() == KeyCode.ENTER) onClickLogin();
         });
-        btn_login.setOnAction(event -> onClickLogin());
-        btn_registry.setOnAction(event -> onClickRegister());
+        this.btn_login.setOnAction(event -> onClickLogin());
+        this.btn_registry.setOnAction(event -> onClickRegister());
     }
 
     /**
@@ -66,17 +66,17 @@ public class LoginController {
     }
 
     private void onClickLogin() {
-        if (!tfnick.getText().trim().equals("") && !tfpasswd.getText().trim().equals("")) {
-            User u = new User();
-            u.setName(tfnick.getText().replace("\n", ""));
-            u.setPassword(tfpasswd.getText().replace("\n", ""));
+        if (!this.tfnick.getText().trim().isEmpty() && !this.tfpasswd.getText().trim().isEmpty()) {
+            final User u = new User();
+            u.setName(this.tfnick.getText().replace("\n", ""));
+            u.setPassword(this.tfpasswd.getText().replace("\n", ""));
             if (UserDAO.checkUser(u)) {
-                UserDAO p = new UserDAO(u.getId());
+                final UserDAO p = new UserDAO(u.getId());
                 MainController.setUser(p);
-                App.closeScene((Stage) tfnick.getScene().getWindow());
+                App.closeScene((Stage) this.tfnick.getScene().getWindow());
                 App.loadScene(new Stage(), "main", " EarthSound", true, true);
-                tfnick.clear();
-                tfpasswd.clear();
+                this.tfnick.clear();
+                this.tfpasswd.clear();
             } else {
                 Dialog.showError("Login incorrecto", "Usuario y contraseña incorrectos", "Si no recuerda su usuario y contraseña, regístrese de nuevo");
             }
@@ -84,15 +84,15 @@ public class LoginController {
     }
 
     private void onClickRegister() {
-        if (!tfnick.getText().trim().equals("") && !tfpasswd.getText().trim().equals("")) {
-            UserDAO u = new UserDAO();
-            u.setName(tfnick.getText());
-            u.setPassword(tfpasswd.getText());
+        if (!this.tfnick.getText().trim().isEmpty() && !this.tfpasswd.getText().trim().isEmpty()) {
+            final UserDAO u = new UserDAO();
+            u.setName(this.tfnick.getText());
+            u.setPassword(this.tfpasswd.getText());
             if (!UserDAO.checkUser(u)) {
                 ProfileController.setActual_user(u);
                 App.loadScene(new Stage(), "profile", " Crear cuenta", true, false);
-                tfnick.clear();
-                tfpasswd.clear();
+                this.tfnick.clear();
+                this.tfpasswd.clear();
             }
         }
     }

@@ -134,8 +134,7 @@ public class SQL {
     public static long execUpdate(final String q, final List<Object> params, final boolean insert) {
         long result;
         if (con != null) {
-            final PreparedStatement ps = prepareQuery(q, params);
-            try {
+            try (final PreparedStatement ps = prepareQuery(q, params)){
                 result = ps.executeUpdate();
                 if (insert) {
                     try (final ResultSet generatedKeys = ps.getGeneratedKeys()) {
@@ -146,7 +145,6 @@ public class SQL {
                         logger.error(message);
                     }
                 }
-                ps.close();
             } catch (final SQLException e) {
                 final String message = e.getClass().equals(SQLTimeoutException.class) ? "El driver ha determinado que el tiempo especificado por setQueryTimeOut ha sido excedido\nCon la sentencia: " + q : "Hubo un error en la conexión con la base de datos" + e.getMessage() + "\nCon la sentencia: " + q;
                 logger.error(message);

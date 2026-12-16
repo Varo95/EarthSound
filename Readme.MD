@@ -1,7 +1,7 @@
 # ¡EarthSound App!
 
 ## What do you need?
-You only need Java [JDK 21](https://www.oracle.com/java/technologies/javase/jdk21-archive-downloads.html)
+You only need Java [JDK 25](https://www.oracle.com/java/technologies/javase/jdk25-archive-downloads.html)
 
 Some Spanish words to understand the GUI
 
@@ -10,6 +10,7 @@ Some Spanish words to understand the GUI
 - [x] You can register and login into the app. Also you can change your profile details.
 
 - [x] You can access AdminMenu on LoginScreen with user "root" and password "toor". On AdminMenu you have the entire control of the song library
+- [x] You can download songs from Youtube and add it to the library.
 
 - [x] Passwords are encrypted with MD5
 
@@ -23,7 +24,7 @@ Some Spanish words to understand the GUI
 
 ## How it works
 
-Just double click on .jar file or .exe file.
+Just double click on .jar file.
 
 **NOTE**: That data will missing because the generated H2 DataBase. File is loaded with the Xml configuration file.
 

@@ -34,7 +34,7 @@ public class AdminController {
     private TextField tf_c_artist_name, tf_c_artist_nationality, tf_c_artist_photoURL, tf_c_disc_name, tf_c_disc_photoURL,
             tf_c_song_duration, tf_c_song_name, tf_c_song_songURL, tf_c_genre_name;
     @FXML
-    private JFXButton btn_c_artist_examine, btn_c_artist_save, btn_c_disc_examine, btn_c_disc_save, btn_c_song_examine,
+    private JFXButton btn_c_artist_examine, btn_c_artist_save, btn_c_disc_examine, btn_c_disc_save, btn_c_song_examine, btn_c_song_download,
             btn_c_song_save, btn_c_song_play, btn_c_genre_save;
 
     @FXML
@@ -146,6 +146,15 @@ public class AdminController {
         btn_c_song_examine.setOnAction(event -> {
             if (event.getEventType().getName().equals("ACTION")) {
                 String file = Tools.selectFile(true);
+                tf_c_song_songURL.setText((file == null) ? "" : file);
+                tf_c_song_name.setText(Tools.getNameFileOfSound(file));
+                Tools.refreshValuesOfSong(file, tf_c_song_duration, btn_c_song_play);
+                tf_c_song_songURL.textProperty().addListener((observable, oldValue, newValue) -> tf_c_song_songURL.setText(newValue));
+            }
+        });
+        btn_c_song_download.setOnAction(event -> {
+            if (event.getEventType().getName().equals("ACTION")) {
+                String file = Tools.downloadSong();
                 tf_c_song_songURL.setText((file == null) ? "" : file);
                 tf_c_song_name.setText(Tools.getNameFileOfSound(file));
                 Tools.refreshValuesOfSong(file, tf_c_song_duration, btn_c_song_play);
