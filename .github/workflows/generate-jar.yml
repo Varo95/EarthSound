@@ -15,15 +15,9 @@ jobs:
       upload_url: ${{ steps.create-release.outputs.upload_url }}
     steps:
       - name: Create Release
-        id: create-release
-        uses: actions/create-release@v1
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          release_name: ${{ github.ref_name }}
-          tag_name: ${{ github.ref }}
-          draft: 'false'
-          prerelease: 'false'
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "${{ github.ref_name }}" --title "${{ github.ref_name }}" --generate-notes --verify-tag
   build-desktop:
     permissions: write-all
     name: Build Release
@@ -41,16 +35,16 @@ jobs:
     runs-on: ${{ matrix.os }}
     needs: create-release
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ needs.create-release.outputs.tag_name }}
           repository: '${{ github.repository }}'
 
       - name: Set up JDK 25
-        uses: actions/setup-java@v2
+        uses: actions/setup-java@v6.3.0
         with:
-          distribution: 'adopt'
-          java-version: '25'
+          distribution: 'zulu'
+          java-version: '25.0.5.1+2'
 
       - name: Change wrapper permissions
         run: chmod +x ./mvnw
@@ -61,12 +55,7 @@ jobs:
       - name: Build with Maven
         run: ./mvnw clean package "-Djavafx.platform=${{ matrix.javafx_platform }}"
 
-      - name: Upload Linux Jar
-        uses: actions/upload-release-asset@v1
+      - name: Upload Jar
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          upload_url: ${{ needs.create-release.outputs.upload_url }}
-          asset_path: ./target/EarthSound-${{github.ref_name}}-withDependencies.jar
-          asset_name: EarthSound-${{github.ref_name}}-${{matrix.javafx_platform}}-withDependencies.jar
-          asset_content_type: application/java-archive
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${{ github.ref_name }}" "./target/EarthSound-${{ github.ref_name }}-${{ matrix.javafx_platform }}-withDependencies.jar" --clobber

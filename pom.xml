@@ -4,7 +4,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>com.earth.sound</groupId>
     <artifactId>EarthSound</artifactId>
-    <version>1.2.5</version>
+    <version>1.2.6</version>
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.source>25</maven.compiler.source>
@@ -203,7 +203,7 @@
                                     <mainClass>com.EarthSound.Start</mainClass>
                                 </transformer>
                             </transformers>
-                            <finalName>${project.artifactId}-${project.version}-withDependencies</finalName>
+                            <finalName>${project.artifactId}-${project.version}-${javafx.platform}-withDependencies</finalName>
                         </configuration>
                     </execution>
                 </executions>

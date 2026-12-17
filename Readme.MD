@@ -27,6 +27,7 @@ Some Spanish words to understand the GUI
 Just double click on .jar file.
 
 **NOTE**: That data will missing because the generated H2 DataBase. File is loaded with the Xml configuration file.
+**NOTE2**: Please add this arguments in order to run the jar file on your command line or terminal: --enable-native-access=javafx.graphics,javafx.media
 
 ### XML Configuration
 1. Tag host = Indicates the url of the SQL, for example "192.168.1.100".

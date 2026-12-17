@@ -191,26 +191,26 @@
                             </rowConstraints>
                             <TableView fx:id="table_artists">
                                 <columns>
-                                    <TableColumn fx:id="column_artist" maxWidth="1.7976931348623157E308" prefWidth="-1.0" text="Artistas" />
+                                    <TableColumn fx:id="column_artist" text="Artistas" />
                                 </columns>
                         <columnResizePolicy>
-                           <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+                           <TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN" />
                         </columnResizePolicy>
                             </TableView>
                             <TableView fx:id="table_discs" GridPane.columnIndex="1">
                                 <columns>
-                                    <TableColumn fx:id="column_discs" maxWidth="1.7976931348623157E308" prefWidth="-1.0" text="Discos" />
+                                    <TableColumn fx:id="column_discs" text="Discos" />
                                 </columns>
                                 <columnResizePolicy>
-                                    <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+                                    <TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN" />
                                 </columnResizePolicy>
                             </TableView>
                             <TableView fx:id="table_songs" GridPane.columnIndex="2">
                                 <columns>
-                                    <TableColumn fx:id="column_songs" maxWidth="1.7976931348623157E308" prefWidth="-1.0" text="Canciones" />
+                                    <TableColumn fx:id="column_songs" text="Canciones" />
                                 </columns>
                                 <columnResizePolicy>
-                                    <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+                                    <TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN" />
                                 </columnResizePolicy>
                             </TableView>
                         </GridPane>
