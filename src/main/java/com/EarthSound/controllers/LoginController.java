@@ -40,7 +40,7 @@ public class LoginController {
         this.toolTip.setAutoHide(false);
         this.toolTip.setMinWidth(50);
         //------------------------
-        this.menu_admin.setOnAction(event -> {
+        this.menu_admin.setOnAction(_ -> {
             if (this.tfnick.getText().equals(dc.getUser()) && this.tfpasswd.getText().equals(dc.getPassword())) {
                 this.tfnick.clear();
                 this.tfpasswd.clear();
@@ -53,8 +53,8 @@ public class LoginController {
         this.tfpasswd.setOnKeyPressed(event -> {
             if (event.getCode() == KeyCode.ENTER) onClickLogin();
         });
-        this.btn_login.setOnAction(event -> onClickLogin());
-        this.btn_registry.setOnAction(event -> onClickRegister());
+        this.btn_login.setOnAction(_ -> onClickLogin());
+        this.btn_registry.setOnAction(_ -> onClickRegister());
     }
 
     /**

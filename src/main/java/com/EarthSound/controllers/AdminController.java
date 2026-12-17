@@ -143,156 +143,134 @@ public class AdminController {
         List<TextField> u_song_fields = new ArrayList<>(List.of(tf_u_song_name, tf_u_song_duration, tf_u_song_songURL));
         List<TextField> u_genre_fields = new ArrayList<>(List.of(tf_u_genre_name));
         setExamineButtons(btn_c_artist_examine, tf_c_artist_photoURL, btn_c_disc_examine, tf_c_disc_photoURL);
-        btn_c_song_examine.setOnAction(event -> {
-            if (event.getEventType().getName().equals("ACTION")) {
-                String file = Tools.selectFile(true);
-                tf_c_song_songURL.setText((file == null) ? "" : file);
-                tf_c_song_name.setText(Tools.getNameFileOfSound(file));
-                Tools.refreshValuesOfSong(file, tf_c_song_duration, btn_c_song_play);
-                tf_c_song_songURL.textProperty().addListener((observable, oldValue, newValue) -> tf_c_song_songURL.setText(newValue));
-            }
+        btn_c_song_examine.setOnAction(_ -> {
+            final String file = Tools.selectFile(true);
+            tf_c_song_songURL.setText((file == null) ? "" : file);
+            tf_c_song_name.setText(Tools.getNameFileOfSound(file));
+            Tools.refreshValuesOfSong(file, tf_c_song_duration, btn_c_song_play);
+            tf_c_song_songURL.textProperty().addListener((_, _, newValue) -> tf_c_song_songURL.setText(newValue));
         });
-        btn_c_song_download.setOnAction(event -> {
-            if (event.getEventType().getName().equals("ACTION")) {
-                String file = Tools.downloadSong();
-                tf_c_song_songURL.setText((file == null) ? "" : file);
-                tf_c_song_name.setText(Tools.getNameFileOfSound(file));
-                Tools.refreshValuesOfSong(file, tf_c_song_duration, btn_c_song_play);
-                tf_c_song_songURL.textProperty().addListener((observable, oldValue, newValue) -> tf_c_song_songURL.setText(newValue));
-            }
+        btn_c_song_download.setOnAction(_ -> {
+            final String file = Tools.downloadSong();
+            tf_c_song_songURL.setText((file == null) ? "" : file);
+            tf_c_song_name.setText(Tools.getNameFileOfSound(file));
+            Tools.refreshValuesOfSong(file, tf_c_song_duration, btn_c_song_play);
+            tf_c_song_songURL.textProperty().addListener((_, _, newValue) -> tf_c_song_songURL.setText(newValue));
         });
         setExamineButtons(btn_u_artist_examine, tf_u_artist_photoURL, btn_u_disc_examine, tf_u_disc_photoURL);
-        btn_u_song_examine.setOnAction(event -> {
-            if (event.getEventType().getName().equals("ACTION")) {
-                String file = Tools.selectFile(true);
-                tf_u_song_songURL.setText((file == null) ? "" : file);
-                tf_u_song_name.setText(Tools.getNameFileOfSound(file));
-                Tools.refreshValuesOfSong(file, tf_u_song_duration, btn_u_song_play);
-                tf_u_song_songURL.textProperty().addListener((observable, oldValue, newValue) -> tf_u_song_songURL.setText(newValue));
+        btn_u_song_examine.setOnAction(_ -> {
+            final String file = Tools.selectFile(true);
+            tf_u_song_songURL.setText((file == null) ? "" : file);
+            tf_u_song_name.setText(Tools.getNameFileOfSound(file));
+            Tools.refreshValuesOfSong(file, tf_u_song_duration, btn_u_song_play);
+            tf_u_song_songURL.textProperty().addListener((_, _, newValue) -> tf_u_song_songURL.setText(newValue));
+        });
+        btn_c_artist_save.setOnAction(_ -> {
+            if (Tools.checkTexts(c_artist_fields)) {
+                persistArtist(new ArtistDAO(), tf_c_artist_name, tf_c_artist_nationality, tf_c_artist_photoURL);
+            } else {
+                Dialog.showWarning("Error", "Te has dejado un campo sin rellenar!", "Revisa que todos los campos están al menos rellenados");
             }
         });
-        btn_c_artist_save.setOnAction(event -> {
-            if (event.getEventType().getName().equals("ACTION")) {
-                if (Tools.checkTexts(c_artist_fields)) {
-                    persistArtist(new ArtistDAO(), tf_c_artist_name, tf_c_artist_nationality, tf_c_artist_photoURL);
-                } else {
-                    Dialog.showWarning("Error", "Te has dejado un campo sin rellenar!", "Revisa que todos los campos están al menos rellenados");
-                }
+        btn_u_artist_update.setOnAction(_ -> {
+            if (Tools.checkTexts(u_artist_fields)) {
+                persistArtist(selected_artist_update, tf_u_artist_name, tf_u_artist_nationality, tf_u_artist_photoURL);
+            } else {
+                 Dialog.showWarning("Error", "Te has dejado un campo sin rellenar!", "Revisa que todos los campos están al menos rellenados");
+            }
+
+        });
+        btn_c_disc_save.setOnAction(_ -> {
+            if (Tools.checkTexts(c_disc_fields)) {
+                persistDisc(new DiscDAO(), tf_c_disc_name, tf_c_disc_photoURL, dp_c_disc_pubdate, cb_c_disc_sl_artist);
+            } else {
+                Dialog.showWarning("Error", "Te has dejado un campo sin rellenar!", "Revisa que todos los campos están al menos rellenados");
             }
         });
-        btn_u_artist_update.setOnAction(event -> {
-            if (event.getEventType().getName().equals("ACTION")) {
-                if (Tools.checkTexts(u_artist_fields)) {
-                    persistArtist(selected_artist_update, tf_u_artist_name, tf_u_artist_nationality, tf_u_artist_photoURL);
-                } else {
-                    Dialog.showWarning("Error", "Te has dejado un campo sin rellenar!", "Revisa que todos los campos están al menos rellenados");
-                }
+        btn_u_disc_update.setOnAction(_ -> {
+            if (Tools.checkTexts(u_disc_fields)) {
+                persistDisc(selected_disc_update, tf_u_disc_name, tf_u_disc_photoURL, dp_u_disc_pubdate, cb_u_disc_sl_artist);
+            } else {
+                Dialog.showWarning("Error", "Te has dejado un campo sin rellenar!", "Revisa que todos los campos están al menos rellenados");
             }
         });
-        btn_c_disc_save.setOnAction(event -> {
-            if (event.getEventType().getName().equals("ACTION")) {
-                if (Tools.checkTexts(c_disc_fields)) {
-                    persistDisc(new DiscDAO(), tf_c_disc_name, tf_c_disc_photoURL, dp_c_disc_pubdate, cb_c_disc_sl_artist);
-                } else {
-                    Dialog.showWarning("Error", "Te has dejado un campo sin rellenar!", "Revisa que todos los campos están al menos rellenados");
-                }
+        btn_c_song_save.setOnAction(_ -> {
+            if (Tools.checkTexts(c_song_fields)) {
+                persistSong(new SongDAO(), tf_c_song_name, tf_c_song_duration, tf_c_song_songURL, cb_c_song_sl_artist, cb_c_song_sl_disc, cb_c_song_sl_genre);
+            } else {
+                Dialog.showWarning("Error", "Te has dejado un campo sin rellenar!", "Revisa que todos los campos están al menos rellenados");
             }
         });
-        btn_u_disc_update.setOnAction(event -> {
-            if (event.getEventType().getName().equals("ACTION")) {
-                if (Tools.checkTexts(u_disc_fields)) {
-                    persistDisc(selected_disc_update, tf_u_disc_name, tf_u_disc_photoURL, dp_u_disc_pubdate, cb_u_disc_sl_artist);
-                } else {
-                    Dialog.showWarning("Error", "Te has dejado un campo sin rellenar!", "Revisa que todos los campos están al menos rellenados");
-                }
+        btn_u_song_update.setOnAction(_ -> {
+            if (Tools.checkTexts(u_song_fields)) {
+                persistSong(selected_song_update, tf_u_song_name, tf_u_song_duration, tf_u_song_songURL, cb_u_song_sl_artist, cb_u_song_sl_disc, cb_u_song_sl_genre);
+            } else {
+                Dialog.showWarning("Error", "Te has dejado un campo sin rellenar!", "Revisa que todos los campos están al menos rellenados");
             }
         });
-        btn_c_song_save.setOnAction(event -> {
-            if (event.getEventType().getName().equals("ACTION")) {
-                if (Tools.checkTexts(c_song_fields)) {
-                    persistSong(new SongDAO(), tf_c_song_name, tf_c_song_duration, tf_c_song_songURL, cb_c_song_sl_artist, cb_c_song_sl_disc, cb_c_song_sl_genre);
-                } else {
-                    Dialog.showWarning("Error", "Te has dejado un campo sin rellenar!", "Revisa que todos los campos están al menos rellenados");
-                }
+        btn_c_genre_save.setOnAction(_ -> {
+            if (Tools.checkTexts(c_genre_fields)) {
+                persistGenre(new GenreDAO(), tf_c_genre_name);
+            } else {
+                Dialog.showWarning("Error", "Te has dejado un campo sin rellenar!", "Revisa que todos los campos están al menos rellenados");
             }
         });
-        btn_u_song_update.setOnAction(event -> {
-            if (event.getEventType().getName().equals("ACTION")) {
-                if (Tools.checkTexts(u_song_fields)) {
-                    persistSong(selected_song_update, tf_u_song_name, tf_u_song_duration, tf_u_song_songURL, cb_u_song_sl_artist, cb_u_song_sl_disc, cb_u_song_sl_genre);
-                } else {
-                    Dialog.showWarning("Error", "Te has dejado un campo sin rellenar!", "Revisa que todos los campos están al menos rellenados");
-                }
+        btn_u_genre_update.setOnAction(_ -> {
+            if (Tools.checkTexts(u_genre_fields)) {
+                persistGenre(selected_genre_update, tf_u_genre_name);
+            } else {
+                Dialog.showWarning("Error", "Te has dejado un campo sin rellenar!", "Revisa que todos los campos están al menos rellenados");
             }
         });
-        btn_c_genre_save.setOnAction(event -> {
-            if (event.getEventType().getName().equals("ACTION")) {
-                if (Tools.checkTexts(c_genre_fields)) {
-                    persistGenre(new GenreDAO(), tf_c_genre_name);
-                } else {
-                    Dialog.showWarning("Error", "Te has dejado un campo sin rellenar!", "Revisa que todos los campos están al menos rellenados");
+        btn_r_artist_remove.setOnAction(_ -> {
+            if (selected_artist_remove != null) {
+                selected_artist_remove.remove();
+                if (!selected_artist_remove.getPhoto().startsWith("http")) {
+                    if (Tools.FileDelete(selected_artist_remove.getPhoto())) {
+                        Dialog.showInformation("Exito!", "Hemos eliminado el archivo asociado", "Se consiguió eliminar la foto asociada al artista de la ruta relativa");
+                    } else {
+                        Dialog.showError("Error", "No se pudo eliminar", "Hubo un problema al eliminar la foto de la ruta relativa");
+                    }
                 }
+                Tools.setComboBoxesforArtist(artist_comboboxes);
+                Dialog.showInformation("Éxito!", "Se borró correctamente", "El artista se pudo borrar correctamente");
+                clear_r_artist();
             }
         });
-        btn_u_genre_update.setOnAction(event -> {
-            if (event.getEventType().getName().equals("ACTION")) {
-                if (Tools.checkTexts(u_genre_fields)) {
-                    persistGenre(selected_genre_update, tf_u_genre_name);
-                } else {
-                    Dialog.showWarning("Error", "Te has dejado un campo sin rellenar!", "Revisa que todos los campos están al menos rellenados");
+        btn_r_disc_remove.setOnAction(_ -> {
+            if (selected_disc_remove != null) {
+                selected_disc_remove.remove();
+                if (!selected_disc_remove.getPhoto().startsWith("http")) {
+                    if (Tools.FileDelete(selected_disc_remove.getPhoto())) {
+                        Dialog.showInformation("Exito!", "Hemos eliminado el archivo asociado", "Se consiguió eliminar la foto asociada al disco de la ruta relativa");
+                    } else {
+                        Dialog.showError("Error", "No se pudo eliminar", "Hubo un problema al eliminar la foto de la ruta relativa");
+                    }
                 }
+                Dialog.showInformation("Éxito!", "Se borró correctamente", "El disco se pudo borrar correctamente");
+                clear_r_disc();
             }
         });
-        btn_r_artist_remove.setOnAction(event -> {
-            if (event.getEventType().getName().equals("ACTION"))
-                if (selected_artist_remove != null) {
-                    selected_artist_remove.remove();
-                    if (!selected_artist_remove.getPhoto().startsWith("http"))
-                        if (Tools.FileDelete(selected_artist_remove.getPhoto())) {
-                            Dialog.showInformation("Exito!", "Hemos eliminado el archivo asociado", "Se consiguió eliminar la foto asociada al artista de la ruta relativa");
-                        } else {
-                            Dialog.showError("Error", "No se pudo eliminar", "Hubo un problema al eliminar la foto de la ruta relativa");
-                        }
-                    Tools.setComboBoxesforArtist(artist_comboboxes);
-                    Dialog.showInformation("Éxito!", "Se borró correctamente", "El artista se pudo borrar correctamente");
-                    clear_r_artist();
+        btn_r_song_remove.setOnAction(_ -> {
+            if (selected_song_remove != null) {
+                selected_song_remove.remove();
+                if (!selected_song_remove.getSongURL().startsWith("http")) {
+                    if (Tools.FileDelete(selected_song_remove.getSongURL())) {
+                        Dialog.showInformation("Exito!", "Hemos eliminado el archivo asociado", "Se consiguió eliminar la canción asociada a la musica de la ruta relativa");
+                    } else {
+                        Dialog.showError("Error", "No se pudo eliminar", "Hubo un problema al eliminar la foto de la ruta relativa");
+                    }
                 }
+                Dialog.showInformation("Éxito!", "Se borró correctamente", "La canción se pudo borrar correctamente");
+                clear_r_song();
+            }
         });
-        btn_r_disc_remove.setOnAction(event -> {
-            if (event.getEventType().getName().equals("ACTION"))
-                if (selected_disc_remove != null) {
-                    selected_disc_remove.remove();
-                    if (!selected_disc_remove.getPhoto().startsWith("http"))
-                        if (Tools.FileDelete(selected_disc_remove.getPhoto())) {
-                            Dialog.showInformation("Exito!", "Hemos eliminado el archivo asociado", "Se consiguió eliminar la foto asociada al disco de la ruta relativa");
-                        } else {
-                            Dialog.showError("Error", "No se pudo eliminar", "Hubo un problema al eliminar la foto de la ruta relativa");
-                        }
-                    Dialog.showInformation("Éxito!", "Se borró correctamente", "El disco se pudo borrar correctamente");
-                    clear_r_disc();
-                }
-        });
-        btn_r_song_remove.setOnAction(event -> {
-            if (event.getEventType().getName().equals("ACTION"))
-                if (selected_song_remove != null) {
-                    selected_song_remove.remove();
-                    if (!selected_song_remove.getSongURL().startsWith("http"))
-                        if (Tools.FileDelete(selected_song_remove.getSongURL())) {
-                            Dialog.showInformation("Exito!", "Hemos eliminado el archivo asociado", "Se consiguió eliminar la canción asociada a la musica de la ruta relativa");
-                        } else {
-                            Dialog.showError("Error", "No se pudo eliminar", "Hubo un problema al eliminar la foto de la ruta relativa");
-                        }
-                    Dialog.showInformation("Éxito!", "Se borró correctamente", "La canción se pudo borrar correctamente");
-                    clear_r_song();
-                }
-        });
-        btn_r_genre_remove.setOnAction(event -> {
-            if (event.getEventType().getName().equals("ACTION"))
-                if (selected_genre_remove != null) {
-                    selected_genre_remove.remove();
-                    Dialog.showInformation("Éxito!", "Se borró correctamente", "El género se pudo borrar correctamente");
-                    clear_r_genre();
-                }
+        btn_r_genre_remove.setOnAction(_ -> {
+            if (selected_genre_remove != null) {
+                selected_genre_remove.remove();
+                Dialog.showInformation("Éxito!", "Se borró correctamente", "El género se pudo borrar correctamente");
+                clear_r_genre();
+            }
         });
         addListenersOnComboBoxes();
 
@@ -338,17 +316,13 @@ public class AdminController {
      * @param tf_disc_photoURL   textfield photoURL of disc tab
      */
     private void setExamineButtons(JFXButton btn_artist_examine, TextField tf_artist_photoURL, JFXButton btn_disc_examine, TextField tf_disc_photoURL) {
-        btn_artist_examine.setOnAction(event -> {
-            if (event.getEventType().getName().equals("ACTION")) {
-                String file = Tools.selectFile(false);
-                tf_artist_photoURL.setText((file == null) ? "" : file);
-            }
+        btn_artist_examine.setOnAction(_ -> {
+            String file = Tools.selectFile(false);
+            tf_artist_photoURL.setText((file == null) ? "" : file);
         });
-        btn_disc_examine.setOnAction(event -> {
-            if (event.getEventType().getName().equals("ACTION")) {
-                String file = Tools.selectFile(false);
-                tf_disc_photoURL.setText((file == null) ? "" : file);
-            }
+        btn_disc_examine.setOnAction(_ -> {
+            String file = Tools.selectFile(false);
+            tf_disc_photoURL.setText((file == null) ? "" : file);
         });
     }
 
@@ -361,7 +335,7 @@ public class AdminController {
      * @param tf_artist_photoURL    artist photoURL textfield of the tab
      */
     private void persistArtist(ArtistDAO artist, TextField tf_artist_name, TextField tf_artist_nationality, TextField tf_artist_photoURL) {
-        if (!tf_artist_name.getText().trim().equals("") && !tf_artist_nationality.getText().trim().equals("") && !tf_artist_photoURL.getText().trim().equals("")) {
+        if (!tf_artist_name.getText().trim().isEmpty() && !tf_artist_nationality.getText().trim().isEmpty() && !tf_artist_photoURL.getText().trim().isEmpty()) {
             artist.setName(tf_artist_name.getText());
             artist.setNationality(tf_artist_nationality.getText());
             artist.setPhoto(tf_artist_photoURL.getText());
@@ -394,7 +368,7 @@ public class AdminController {
      * @param cb_disc_sl_artist disc combobox(selected artist) of the tab
      */
     private void persistDisc(DiscDAO disc, TextField tf_disc_name, TextField tf_disc_photoURL, DatePicker dp_disc_pubdate, ComboBox<IArtist> cb_disc_sl_artist) {
-        if (!tf_disc_name.getText().trim().equals("") && !tf_disc_photoURL.getText().trim().equals("")) {
+        if (!tf_disc_name.getText().trim().isEmpty() && !tf_disc_photoURL.getText().trim().isEmpty()) {
             disc.setName(tf_disc_name.getText());
             disc.setPhoto(tf_disc_photoURL.getText());
             if (!tf_disc_photoURL.getText().startsWith("http")) {
@@ -435,7 +409,7 @@ public class AdminController {
      * @param cb_song_sl_genre  song combobox genre of the tab
      */
     private void persistSong(SongDAO song, TextField tf_song_name, TextField tf_song_duration, TextField tf_song_songURL, ComboBox<IArtist> cb_song_sl_artist, ComboBox<IDisc> cb_song_sl_disc, ComboBox<IGenre> cb_song_sl_genre) {
-        if (!tf_song_name.getText().trim().equals("") && !tf_song_duration.getText().trim().equals("") && !tf_song_songURL.getText().trim().equals("")) {
+        if (!tf_song_name.getText().trim().isEmpty() && !tf_song_duration.getText().trim().isEmpty() && !tf_song_songURL.getText().trim().isEmpty()) {
             song.setName(tf_song_name.getText());
             song.setSongURL(tf_song_songURL.getText());
             if (!tf_song_songURL.getText().startsWith("http")) {
@@ -474,10 +448,10 @@ public class AdminController {
      */
 
     private void persistGenre(GenreDAO genre, TextField tf_genre_name) {
-        if (!tf_genre_name.getText().trim().equals("")) {
+        if (!tf_genre_name.getText().trim().isEmpty()) {
             genre.setName(tf_genre_name.getText());
             genre.persist();
-            Tools.setComboBoxesforGenre(genre_comboboxes);
+            Tools.setComboBoxesforGenre(this.genre_comboboxes);
             Dialog.showInformation("", "Se creó/actualizó correctamente", "El género se ha guardado correctamente en la base de datos");
             tf_genre_name.clear();
         }
@@ -493,12 +467,12 @@ public class AdminController {
      * @param updateImageView ImageView on update tab, that needs to update
      */
     private void addListenersForImageViews(TextField createTextField, ImageView createImageView, Image default_photo, TextField updateTextField, ImageView updateImageView) {
-        createTextField.textProperty().addListener(onChange -> {
-            Image i = Tools.getImage(createTextField.getText(), false);
+        createTextField.textProperty().addListener(_ -> {
+            final Image i = Tools.getImage(createTextField.getText(), false);
             createImageView.setImage(Objects.requireNonNullElse(i, default_photo));
         });
-        updateTextField.textProperty().addListener(onChange -> {
-            Image i = Tools.getImage(updateTextField.getText(), false);
+        updateTextField.textProperty().addListener(_ -> {
+            final Image i = Tools.getImage(updateTextField.getText(), false);
             updateImageView.setImage(Objects.requireNonNullElse(i, default_photo));
         });
     }
@@ -518,7 +492,7 @@ public class AdminController {
         addArtistComboBoxListeners(cb_r_song_sl_artist, cb_r_song_sl_disc);
         addArtistComboBoxListenersForUpdate(a_updateDisc, cb_u_disc_sl_artist, cb_u_disc_sl_disc);
         addArtistComboBoxListenersForUpdate(a_updateSong, cb_u_song_sl_artist, cb_u_song_sl_disc);
-        cb_u_artist_sl_artist.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
+        cb_u_artist_sl_artist.getSelectionModel().selectedItemProperty().addListener((_, _, newValue) -> {
             if (newValue != null) {
                 selected_artist_update = new ArtistDAO(newValue.getId());
                 tf_u_artist_name.setText(newValue.getName());
@@ -526,7 +500,7 @@ public class AdminController {
                 tf_u_artist_photoURL.setText(newValue.getPhoto());
             }
         });
-        cb_u_disc_sl_disc.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
+        cb_u_disc_sl_disc.getSelectionModel().selectedItemProperty().addListener((_, _, newValue) -> {
             if (newValue != null) {
                 selected_disc_update = new DiscDAO(newValue.getId());
                 tf_u_disc_name.setText(newValue.getName());
@@ -537,7 +511,7 @@ public class AdminController {
                 cb_u_disc_sl_artist_in.setDisable(false);
             }
         });
-        cb_u_song_sl_disc.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
+        cb_u_song_sl_disc.getSelectionModel().selectedItemProperty().addListener((_, _, newValue) -> {
             if (newValue != null) {
                 d_updateSong.set(new DiscDAO(newValue.getId()));
                 cb_u_song_sl_song.setDisable(true);
@@ -545,7 +519,7 @@ public class AdminController {
                 cb_u_song_sl_song.setDisable(false);
             }
         });
-        cb_r_song_sl_disc.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
+        cb_r_song_sl_disc.getSelectionModel().selectedItemProperty().addListener((_, _, newValue) -> {
             if (newValue != null) {
                 d_deleteSong.set(new DiscDAO(newValue.getId()));
                 cb_r_song_sl_song.setDisable(true);
@@ -553,7 +527,7 @@ public class AdminController {
                 cb_r_song_sl_song.setDisable(false);
             }
         });
-        cb_u_song_sl_song.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
+        cb_u_song_sl_song.getSelectionModel().selectedItemProperty().addListener((_, _, newValue) -> {
             if (newValue != null) {
                 selected_song_update = new SongDAO(newValue.getId());
                 tf_u_song_name.setText(newValue.getName());
@@ -571,13 +545,13 @@ public class AdminController {
                 cb_u_song_sl_disc_in.setDisable(false);
             }
         });
-        cb_u_genre_sl_genre.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
+        cb_u_genre_sl_genre.getSelectionModel().selectedItemProperty().addListener((_, _, newValue) -> {
             if (newValue != null) {
                 selected_genre_update = new GenreDAO(newValue.getId());
                 tf_u_genre_name.setText(newValue.getName());
             }
         });
-        cb_r_artist_sl_artist.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
+        cb_r_artist_sl_artist.getSelectionModel().selectedItemProperty().addListener((_, _, newValue) -> {
             if (newValue != null) {
                 selected_artist_remove = new ArtistDAO(newValue.getId());
                 tf_r_artist_name.setText(newValue.getName());
@@ -586,7 +560,7 @@ public class AdminController {
                 image_r_artist.setImage(Tools.getImage(newValue.getPhoto(), false));
             }
         });
-        cb_r_disc_sl_disc.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
+        cb_r_disc_sl_disc.getSelectionModel().selectedItemProperty().addListener((_, _, newValue) -> {
             if (newValue != null) {
                 selected_disc_remove = new DiscDAO(newValue.getId());
                 tf_r_disc_name.setText(newValue.getName());
@@ -595,7 +569,7 @@ public class AdminController {
                 image_r_disc.setImage(Tools.getImage(newValue.getPhoto(), false));
             }
         });
-        cb_r_song_sl_song.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
+        cb_r_song_sl_song.getSelectionModel().selectedItemProperty().addListener((_, _, newValue) -> {
             if (newValue != null) {
                 selected_song_remove = new SongDAO(newValue.getId());
                 tf_r_song_name.setText(newValue.getName());
@@ -604,8 +578,8 @@ public class AdminController {
                 Tools.refreshValuesOfSong(newValue.getSongURL(), tf_r_song_duration, btn_r_song_play);
             }
         });
-        cb_r_genre_sl_genre.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
-            if(newValue!=null){
+        cb_r_genre_sl_genre.getSelectionModel().selectedItemProperty().addListener((_, _, newValue) -> {
+            if(newValue != null){
                 selected_genre_remove = new GenreDAO(newValue.getId());
                 tf_r_genre_name.setText(newValue.getName());
             }
@@ -621,7 +595,7 @@ public class AdminController {
      * @param cb_disc_sl_disc   combobox to refresh
      */
     private void addArtistComboBoxListenersForUpdate(AtomicReference<ArtistDAO> a_updateDisc, ComboBox<IArtist> cb_disc_sl_artist, ComboBox<IDisc> cb_disc_sl_disc) {
-        cb_disc_sl_artist.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
+        cb_disc_sl_artist.getSelectionModel().selectedItemProperty().addListener((_, _, newValue) -> {
             if (newValue != null) {
                 a_updateDisc.set(new ArtistDAO(newValue.getId()));
                 cb_disc_sl_disc.setDisable(true);
@@ -638,7 +612,7 @@ public class AdminController {
      * @param cb_sl_disc   combobox disc to update discs
      */
     private void addArtistComboBoxListeners(ComboBox<IArtist> cb_sl_artist, ComboBox<IDisc> cb_sl_disc) {
-        cb_sl_artist.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
+        cb_sl_artist.getSelectionModel().selectedItemProperty().addListener((_, _, newValue) -> {
             if (newValue != null) {
                 cb_sl_disc.setDisable(true);
                 ArtistDAO a = new ArtistDAO(newValue.getId());
