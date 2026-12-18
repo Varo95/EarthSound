@@ -89,7 +89,7 @@ public class ProfileController {
         });
         //--------------------------------------------------------
         //Button lock function declared here \/
-        this.lock.setOnAction(event -> {
+        this.lock.setOnAction(_ -> {
             if (Dialog.showConfirmation("¿Desbloquear?", "¿Desea realizar cambios en su perfil?", "")) {
                 final User u = new User();
                 u.setName(this.tfnick.getText());
