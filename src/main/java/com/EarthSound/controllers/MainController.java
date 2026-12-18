@@ -1,8 +1,18 @@
 package com.EarthSound.controllers;
 
 import com.EarthSound.App;
-import com.EarthSound.interfaces.IBeans.*;
-import com.EarthSound.models.DAO.SQL.*;
+import com.EarthSound.interfaces.IBeans.IArtist;
+import com.EarthSound.interfaces.IBeans.IComment;
+import com.EarthSound.interfaces.IBeans.IDisc;
+import com.EarthSound.interfaces.IBeans.IPlayList;
+import com.EarthSound.interfaces.IBeans.ISong;
+import com.EarthSound.interfaces.IBeans.IUser;
+import com.EarthSound.models.DAO.SQL.ArtistDAO;
+import com.EarthSound.models.DAO.SQL.CommentDAO;
+import com.EarthSound.models.DAO.SQL.DiscDAO;
+import com.EarthSound.models.DAO.SQL.PlayListDAO;
+import com.EarthSound.models.DAO.SQL.SongDAO;
+import com.EarthSound.models.DAO.SQL.UserDAO;
 import com.EarthSound.models.beans.Song;
 import com.EarthSound.utils.Dialog;
 import com.EarthSound.utils.Tools;
@@ -13,11 +23,18 @@ import javafx.beans.binding.Bindings;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.transformation.FilteredList;
-import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
-import javafx.scene.control.*;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.TabPane;
+import javafx.scene.control.TableCell;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableRow;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
@@ -37,6 +54,20 @@ import java.util.Objects;
 
 public class MainController {
 
+    private static UserDAO actual_user;
+    private static MediaPlayer mp_actual_song;
+
+    private FilteredList<IArtist> flArtist;
+    private FilteredList<IPlayList> flPlayList;
+
+    private double actual_volume;
+
+    // Estado de reproducción
+    private Duration duration;
+    private boolean autonext = false;
+    private boolean atEndOfMedia = false;
+    private final boolean repeat = false;
+
     @FXML
     private GridPane searchgrid;
     @FXML
@@ -48,8 +79,7 @@ public class MainController {
     @FXML
     private ComboBox<String> combobox_profile;
     @FXML
-    private Label lb_current_song, name_actual_artist, nationality_actual_artist, pub_actual_disc, name_actual_disc, genre_actual_song,
-            nrep_actual_song, duration_actual_song;
+    private Label lb_current_song, name_actual_artist, nationality_actual_artist, pub_actual_disc, name_actual_disc, genre_actual_song, nrep_actual_song, duration_actual_song;
     @FXML
     private JFXSlider slider_volume, slider_seek;
     @FXML
@@ -80,94 +110,73 @@ public class MainController {
     private TableView<IComment> table_comments;
     @FXML
     private TableColumn<IPlayList, String> tc_pl_n_subs;
-    //Columna para boton suscribirse y desuscribirse
-    private TableColumn<IPlayList, Void> colBtnSub_unSub;
-
-    private FilteredList<IArtist> flArtist;
-    private FilteredList<IPlayList> flPlayList;
-
-    private double actual_volume;
-
-    private static UserDAO actual_user;
-
-    //Objects and items to control the Media
-    private Duration duration;
-    private boolean autonext = false, atEndOfMedia = false;
-    //boton repeat(??????
-    private final boolean repeat = false;
-
-    private static MediaPlayer mp_actual_song;
 
     @FXML
     protected void initialize() {
-        configureTables();
-        configureSearchbar();
-        configurePrevAndNext();
+        this.configureTables();
+        this.configureSearchbar();
+        this.configurePrevAndNext();
         //Search bar, show and hide
-        searchgrid.setVisible(false);
-        searchgrid.setPrefHeight(0);
-        BorderPane.setMargin(searchgrid, new Insets(0, 0, 0, 0));
-        btn_search.setOnAction(event -> {
-            if (event.getEventType().getName().equals("ACTION")) {
-                searchgrid.setVisible(!searchgrid.isVisible());
-                if (!searchgrid.isVisible()) {
-                    BorderPane.setMargin(searchgrid, new Insets(0, 0, 0, 0));
-                    searchgrid.setPrefHeight(0);
-                } else {
-                    BorderPane.setMargin(searchgrid, new Insets(10, 10, 10, 10));
-                    searchgrid.setPrefHeight(25.6);
-                }
+        this.searchgrid.setVisible(false);
+        this.searchgrid.setPrefHeight(0);
+        BorderPane.setMargin(this.searchgrid, new Insets(0, 0, 0, 0));
+        this.btn_search.setOnAction(_ -> {
+            this.searchgrid.setVisible(!searchgrid.isVisible());
+            if (!this.searchgrid.isVisible()) {
+                BorderPane.setMargin(this.searchgrid, new Insets(0, 0, 0, 0));
+                this.searchgrid.setPrefHeight(0);
+            } else {
+                BorderPane.setMargin(this.searchgrid, new Insets(10, 10, 10, 10));
+                this.searchgrid.setPrefHeight(25.6);
             }
         });
         //----------------
-        btn_myPL.setOnAction(event -> {
-            if (event.getEventType().getName().equals("ACTION")) {
-                UserPlayListController.setActual_user(actual_user);
-                App.loadScene(new Stage(), "myplaylists", "Mis PlayLists", false, true);
-                configureTables();
-            }
+        this.btn_myPL.setOnAction(_ -> {
+            UserPlayListController.setActual_user(actual_user);
+            App.loadScene(new Stage(), "myplaylists", "Mis PlayLists", false, true);
+            this.configureTables();
         });
-        Image i = Tools.getImage(actual_user.getPhoto(), false);
-        iview_profile.setImage(Objects.requireNonNullElse(i, Tools.default_photo_user));
-        iview_album_playing.setImage(Tools.getImage("assets/disc_default.png", true));
-        combobox_profile.setItems(FXCollections.observableArrayList(new ArrayList<>(List.of("Ver perfil", "Cerrar Sesión", "Salir"))));
-        cb_search.setItems(FXCollections.observableArrayList(new ArrayList<>(List.of("Artista", "PlayList"))));
-        cb_playlists.setItems(FXCollections.observableArrayList(new ArrayList<>(List.of("Todas las Playist", "Mis PlayLists"))));
-        cb_playlists.getSelectionModel().select("Todas las PlayList");
-        cb_search.getSelectionModel().select("Artista");
-        combobox_profile.setPromptText(actual_user.getName());
+        final Image i = Tools.getImage(actual_user.getPhoto(), false);
+        this.iview_profile.setImage(Objects.requireNonNullElse(i, Tools.default_photo_user));
+        this.iview_album_playing.setImage(Tools.getImage("assets/disc_default.png", true));
+        this.combobox_profile.setItems(FXCollections.observableArrayList(new ArrayList<>(List.of("Ver perfil", "Cerrar Sesión", "Salir"))));
+        this.cb_search.setItems(FXCollections.observableArrayList(new ArrayList<>(List.of("Artista", "PlayList"))));
+        this.cb_playlists.setItems(FXCollections.observableArrayList(new ArrayList<>(List.of("Todas las Playist", "Mis PlayLists"))));
+        this.cb_playlists.getSelectionModel().select("Todas las PlayList");
+        this.cb_search.getSelectionModel().select("Artista");
+        this.combobox_profile.setPromptText(actual_user.getName());
         //This is used to NOT update the combobox promptText when value changes
-        combobox_profile.setButtonCell(new ListCell<>() {
+        this.combobox_profile.setButtonCell(new ListCell<>() {
             @Override
-            protected void updateItem(String item, boolean empty) {
+            protected void updateItem(final String item, final boolean empty) {
                 super.updateItem(item, empty);
                 setText(actual_user.getName());
             }
         });
         //-----------------------------Combobox Perfil-----------------------------------
-        combobox_profile.getSelectionModel().selectedItemProperty().addListener(onclick -> {
-            if (combobox_profile.getSelectionModel().getSelectedItem() != null) {
-                if (combobox_profile.getSelectionModel().getSelectedItem().equals("Ver perfil")) {
-                    ProfileController.setActual_user(actual_user);
+        this.combobox_profile.getSelectionModel().selectedItemProperty().addListener(_ -> {
+            if (this.combobox_profile.getSelectionModel().getSelectedItem() != null) {
+                if (this.combobox_profile.getSelectionModel().getSelectedItem().equals("Ver perfil")) {
+                    ProfileController.setActualUser(actual_user);
                     App.loadScene(new Stage(), "profile", "Perfil", true, false);
-                    combobox_profile.getSelectionModel().select(null);
-                } else if (combobox_profile.getSelectionModel().getSelectedItem().equals("Cerrar Sesión")) {
-                    stopSong();
-                    App.closeScene((Stage) combobox_profile.getScene().getWindow());
+                    this.combobox_profile.getSelectionModel().select(null);
+                } else if (this.combobox_profile.getSelectionModel().getSelectedItem().equals("Cerrar Sesión")) {
+                    this.stopSong();
+                    App.closeScene((Stage) this.combobox_profile.getScene().getWindow());
                     App.loadScene(new Stage(), "login", "EarthSound", false, false);
-                } else if (combobox_profile.getSelectionModel().getSelectedItem().equals("Salir")) {
-                    stopSong();
-                    App.closeScene((Stage) combobox_profile.getScene().getWindow());
+                } else if (this.combobox_profile.getSelectionModel().getSelectedItem().equals("Salir")) {
+                    this.stopSong();
+                    App.closeScene((Stage) this.combobox_profile.getScene().getWindow());
                 }
             }
         });
         //-------------------------------------------
-        marqueeAnimation();
-        configureSubAndUnsubButtonsColumn();
+        this.marqueeAnimation();
+        this.configureSubAndUnsubButtonsColumn();
     }
 
     private void marqueeAnimation() {
-        Label label = lb_current_song;
+        Label label = this.lb_current_song;
 
     }
 
@@ -176,81 +185,79 @@ public class MainController {
      *
      * @param s Song to update
      */
-    private void updateSongValues(Song s) {
+    private void updateSongValues(final Song s) {
         if (s != null) {
             mp_actual_song = Tools.getSound(s.getSongURL(), false);
             //Slider Volume Control
-            slider_volume.setOrientation(Orientation.HORIZONTAL);
-            slider_volume.valueProperty().addListener(invalidationListener -> {
-                if (slider_volume.isValueChanging())
-                    mp_actual_song.setVolume(slider_volume.getValue() / 100.0);
+            this.slider_volume.setOrientation(Orientation.HORIZONTAL);
+            this.slider_volume.valueProperty().addListener(_ -> {
+                if (this.slider_volume.isValueChanging())
+                    mp_actual_song.setVolume(this.slider_volume.getValue() / 100.0);
             });
-            btn_sound.setOnAction(event -> {
-                if (event.getEventType().getName().equals("ACTION")) {
-                    if (mp_actual_song != null) {
-                        if (mp_actual_song.getStatus().equals(Status.PLAYING)) {
-                            if (slider_volume.getValue() != 0) {
-                                actual_volume = slider_volume.getValue();
-                                slider_volume.setValue(0);
-                                mp_actual_song.setVolume(0);
-                                btn_sound.setText("🔇");
-                            } else {
-                                slider_volume.setValue(actual_volume);
-                                mp_actual_song.setVolume(actual_volume);
-                                btn_sound.setText("🔊");
-                            }
+            this.btn_sound.setOnAction(_ -> {
+                if (mp_actual_song != null) {
+                    if (mp_actual_song.getStatus().equals(Status.PLAYING)) {
+                        if (this.slider_volume.getValue() != 0) {
+                            this.actual_volume = this.slider_volume.getValue();
+                            this.slider_volume.setValue(0);
+                            mp_actual_song.setVolume(0);
+                            this.btn_sound.setText("🔇");
+                        } else {
+                            this.slider_volume.setValue(this.actual_volume);
+                            mp_actual_song.setVolume(this.actual_volume);
+                            this.btn_sound.setText("🔊");
                         }
                     }
                 }
             });
             //---------------------
             //Slider Seek Control
-            slider_seek.setOrientation(Orientation.HORIZONTAL);
-            slider_seek.valueProperty().addListener(invalidationListener -> {
-                if (slider_seek.isValueChanging())
-                    mp_actual_song.seek(duration.multiply(slider_seek.getValue() / 100.0));
+            this.slider_seek.setOrientation(Orientation.HORIZONTAL);
+            this.slider_seek.valueProperty().addListener(_ -> {
+                if (this.slider_seek.isValueChanging())
+                    mp_actual_song.seek(duration.multiply(this.slider_seek.getValue() / 100.0));
             });
             //---------------------
-            iview_album_playing.setImage(Tools.getImage(s.getDisc().getPhoto(), false));
-            lb_current_song.setText(s.getName());
-            btn_play.setOnAction(e -> {
-                Status status = mp_actual_song.getStatus();
+            this.iview_album_playing.setImage(Tools.getImage(s.getDisc().getPhoto(), false));
+            this.lb_current_song.setText(s.getName());
+            this.btn_play.setOnAction(_ -> {
+                final Status status = mp_actual_song.getStatus();
                 if (status == Status.UNKNOWN || status == Status.HALTED)
                     return;
                 if (status == Status.PAUSED || status == Status.READY || status == Status.STOPPED) {
-                    if (atEndOfMedia) {
+                    if (this.atEndOfMedia) {
                         mp_actual_song.seek(mp_actual_song.getStartTime());
-                        slider_seek.setValue(0);
-                        atEndOfMedia = false;
+                        this.slider_seek.setValue(0);
+                        this.atEndOfMedia = false;
                     }
                     mp_actual_song.play();
                 } else {
                     mp_actual_song.pause();
                 }
             });
-            mp_actual_song.currentTimeProperty().addListener(ov -> updateValues());
+            mp_actual_song.currentTimeProperty().addListener(_ -> updateValues());
             mp_actual_song.setOnReady(() -> {
-                duration = mp_actual_song.getMedia().getDuration();
+                this.duration = mp_actual_song.getMedia().getDuration();
                 updateValues();
-                if (autonext) {
-                    btn_play.fire();
-                    autonext = false;
+                if (this.autonext) {
+                    this.btn_play.fire();
+                    this.autonext = false;
                 }
             });
-            mp_actual_song.setOnPlaying(() -> btn_play.setText("⏸"));
-            mp_actual_song.setOnPaused(() -> btn_play.setText("▶"));
-            mp_actual_song.setCycleCount(repeat ? MediaPlayer.INDEFINITE : 1);
+            mp_actual_song.setOnPlaying(() -> this.btn_play.setText("⏸"));
+            mp_actual_song.setOnPaused(() -> this.btn_play.setText("▶"));
+            mp_actual_song.setCycleCount(this.repeat ? MediaPlayer.INDEFINITE : 1);
             mp_actual_song.setOnEndOfMedia(() -> {
-                if (!repeat) {
-                    btn_play.setText("▶");
-                    atEndOfMedia = true;
+                if (!this.repeat) {
+                    this.btn_play.setText("▶");
+                    this.atEndOfMedia = true;
                 }
-                SongDAO count = new SongDAO(s.getId());
+                final SongDAO count = new SongDAO(s.getId());
                 count.setNPlays(s.getNPlays() + 1);
                 mp_actual_song.seek(mp_actual_song.getStartTime());
-                slider_seek.setValue(0);
-                autonext = true;
-                btn_next.fire();
+                this.slider_seek.setValue(0);
+                this.autonext = true;
+                this.btn_next.fire();
             });
         }
     }
@@ -259,14 +266,14 @@ public class MainController {
      * This method update the values of javafx elements that are assigned to sounds
      */
     private void updateValues() {
-        if (lb_current_song != null && slider_seek != null && slider_volume != null) {
+        if (this.lb_current_song != null && this.slider_seek != null && this.slider_volume != null) {
             Platform.runLater(() -> {
-                slider_seek.setDisable(duration.isUnknown());
-                if (!slider_seek.isDisabled() && duration.greaterThan(Duration.ZERO) && !slider_seek.isValueChanging())
-                    slider_seek.setValue(mp_actual_song.getCurrentTime().divide(duration).toMillis() * 100.0);
+                this.slider_seek.setDisable(duration.isUnknown());
+                if (!this.slider_seek.isDisabled() && this.duration.greaterThan(Duration.ZERO) && !this.slider_seek.isValueChanging())
+                    this.slider_seek.setValue(mp_actual_song.getCurrentTime().divide(this.duration.toMillis()).toMillis() * 100.0);
                 if (!slider_volume.isValueChanging())
-                    slider_volume.setValue((int) Math.round(mp_actual_song.getVolume() * 100));
-                slider_seek.setValueFactory(param -> Bindings.createStringBinding(() -> (Tools.formatTime(mp_actual_song.getCurrentTime(), duration)), slider_seek.valueProperty()));
+                    this.slider_volume.setValue((int) Math.round(mp_actual_song.getVolume() * 100));
+                this.slider_seek.setValueFactory(_ -> Bindings.createStringBinding(() -> (Tools.formatTime(mp_actual_song.getCurrentTime(), this.duration)), this.slider_seek.valueProperty()));
             });
         }
     }
@@ -276,64 +283,64 @@ public class MainController {
      *
      * @param u user to be set
      */
-    public static void setUser(UserDAO u) {
+    public static void setUser(final UserDAO u) {
         actual_user = u;
     }
 
     private void configureTables() {
-        column_artist.setCellValueFactory(eachArtist -> new SimpleStringProperty(eachArtist.getValue().getName()));
-        column_discs.setCellValueFactory(eachDisc -> new SimpleStringProperty(eachDisc.getValue().getName()));
-        column_songs.setCellValueFactory(eachSong -> new SimpleStringProperty(eachSong.getValue().getName()));
-        tc_song_name.setCellValueFactory(eachSong -> new SimpleStringProperty(eachSong.getValue().getName()));
-        tc_pl_name.setCellValueFactory(eachPlayList -> new SimpleStringProperty(eachPlayList.getValue().getName()));
-        tc_pl_desc.setCellValueFactory(eachPlayList -> new SimpleStringProperty(eachPlayList.getValue().getDescription()));
-        tc_pl_creator.setCellValueFactory(eachPlayList -> new SimpleStringProperty(eachPlayList.getValue().getCreator().getName()));
-        tc_comment_user.setCellValueFactory(eachComment -> new SimpleStringProperty(eachComment.getValue().getUser().getName()));
-        tc_comment_date.setCellValueFactory(eachComment -> new SimpleStringProperty(eachComment.getValue().getTime().format(DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm"))));
-        tc_comment_comment.setCellValueFactory(eachComment -> new SimpleStringProperty(eachComment.getValue().getComment()));
-        tc_pl_n_subs.setCellValueFactory(eachPlayList -> new SimpleStringProperty(eachPlayList.getValue().getNSubs() + ""));
-        flArtist = new FilteredList<>(FXCollections.observableArrayList(ArtistDAO.listAll()), p -> true);
-        flPlayList = new FilteredList<>(FXCollections.observableArrayList(PlayListDAO.listAll()), p -> true);
-        table_artists.setItems(flArtist);
-        table_playlist.setItems(flPlayList);
-        table_playlist.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
+        this.column_artist.setCellValueFactory(eachArtist -> new SimpleStringProperty(eachArtist.getValue().getName()));
+        this.column_discs.setCellValueFactory(eachDisc -> new SimpleStringProperty(eachDisc.getValue().getName()));
+        this.column_songs.setCellValueFactory(eachSong -> new SimpleStringProperty(eachSong.getValue().getName()));
+        this.tc_song_name.setCellValueFactory(eachSong -> new SimpleStringProperty(eachSong.getValue().getName()));
+        this.tc_pl_name.setCellValueFactory(eachPlayList -> new SimpleStringProperty(eachPlayList.getValue().getName()));
+        this.tc_pl_desc.setCellValueFactory(eachPlayList -> new SimpleStringProperty(eachPlayList.getValue().getDescription()));
+        this.tc_pl_creator.setCellValueFactory(eachPlayList -> new SimpleStringProperty(eachPlayList.getValue().getCreator().getName()));
+        this.tc_comment_user.setCellValueFactory(eachComment -> new SimpleStringProperty(eachComment.getValue().getUser().getName()));
+        this.tc_comment_date.setCellValueFactory(eachComment -> new SimpleStringProperty(eachComment.getValue().getTime().format(DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm"))));
+        this.tc_comment_comment.setCellValueFactory(eachComment -> new SimpleStringProperty(eachComment.getValue().getComment()));
+        this.tc_pl_n_subs.setCellValueFactory(eachPlayList -> new SimpleStringProperty(eachPlayList.getValue().getNSubs() + ""));
+        this.flArtist = new FilteredList<>(FXCollections.observableArrayList(ArtistDAO.listAll()), _ -> true);
+        this.flPlayList = new FilteredList<>(FXCollections.observableArrayList(PlayListDAO.listAll()), _ -> true);
+        this.table_artists.setItems(this.flArtist);
+        this.table_playlist.setItems(this.flPlayList);
+        this.table_playlist.getSelectionModel().selectedItemProperty().addListener((_, _, newValue) -> {
             if (newValue != null) {
-                PlayListDAO d = new PlayListDAO(table_playlist.getSelectionModel().getSelectedItem().getId());
-                table_pl_songs.setItems(null);
-                table_pl_songs.setItems(FXCollections.observableArrayList(d.getPlayList()));
-                table_comments.setItems(null);
-                btn_sendComment.setDisable(true);
-                table_comments.setItems(FXCollections.observableArrayList(d.getComments()));
-                btn_sendComment.setDisable(false);
+                final PlayListDAO d = new PlayListDAO(this.table_playlist.getSelectionModel().getSelectedItem().getId());
+                this.table_pl_songs.setItems(null);
+                this.table_pl_songs.setItems(FXCollections.observableArrayList(d.getPlayList()));
+                this.table_comments.setItems(null);
+                this.btn_sendComment.setDisable(true);
+                this.table_comments.setItems(FXCollections.observableArrayList(d.getComments()));
+                this.btn_sendComment.setDisable(false);
             }
         });
-        table_pl_songs.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
+        this.table_pl_songs.getSelectionModel().selectedItemProperty().addListener((_, _, newValue) -> {
             if (newValue != null) {
-                SongDAO s = new SongDAO(table_pl_songs.getSelectionModel().getSelectedItem().getId());
-                updateSongLabels(s);
-                image_actual_artist.setImage(Tools.getImage(s.getDisc().getArtist().getPhoto(), false));
-                name_actual_artist.setText("Nombre: " + s.getDisc().getArtist().getName());
-                nationality_actual_artist.setText("Nacionalidad: " + s.getDisc().getArtist().getNationality());
-                image_actual_disc.setImage(Tools.getImage(s.getDisc().getPhoto(), false));
-                pub_actual_disc.setText("Año: " + s.getDisc().getPublicationDate().getYear());
-                name_actual_disc.setText("Nombre: " + s.getDisc().getName());
-                updateSongLabels(s);
+                final SongDAO s = new SongDAO(this.table_pl_songs.getSelectionModel().getSelectedItem().getId());
+                this.updateSongLabels(s);
+                this.image_actual_artist.setImage(Tools.getImage(s.getDisc().getArtist().getPhoto(), false));
+                this.name_actual_artist.setText("Nombre: " + s.getDisc().getArtist().getName());
+                this.nationality_actual_artist.setText("Nacionalidad: " + s.getDisc().getArtist().getNationality());
+                this.image_actual_disc.setImage(Tools.getImage(s.getDisc().getPhoto(), false));
+                this.pub_actual_disc.setText("Año: " + s.getDisc().getPublicationDate().getYear());
+                this.name_actual_disc.setText("Nombre: " + s.getDisc().getName());
+                this.updateSongLabels(s);
             }
         });
-        table_pl_songs.setRowFactory(tv -> {
-            TableRow<ISong> row = new TableRow<>();
+        this.table_pl_songs.setRowFactory(_ -> {
+            final TableRow<ISong> row = new TableRow<>();
             row.setOnMouseClicked(event -> {
-                SongDAO s = new SongDAO(row.getItem().getId());
-                updateSongLabels(s);
+                final SongDAO s = new SongDAO(row.getItem().getId());
+                this.updateSongLabels(s);
                 if (event.getClickCount() == 2 && (!row.isEmpty())) {
-                    stopSong();
-                    updateSongValues(s);
+                    this.stopSong();
+                    this.updateSongValues(s);
                     mp_actual_song.play();
                 }
             });
             return row;
         });
-        column_artist.setCellFactory(param -> {
+        this.column_artist.setCellFactory(_ -> {
             TableCell<IArtist, String> cell = new TableCell<>() {
                 @Override
                 protected void updateItem(String item, boolean empty) {
@@ -341,47 +348,47 @@ public class MainController {
                     setText(item);
                 }
             };
-            cell.setOnMouseClicked(event -> {
+            cell.setOnMouseClicked(_ -> {
                 if (!cell.isEmpty()) {
-                    ArtistDAO a = new ArtistDAO(table_artists.getSelectionModel().getSelectedItem().getId());
-                    image_actual_artist.setImage(Tools.getImage(a.getPhoto(), false));
-                    name_actual_artist.setText("Nombre: " + a.getName());
-                    nationality_actual_artist.setText("Nacionalidad: " + a.getNationality());
-                    table_discs.setItems(FXCollections.observableArrayList(a.getDiscs()));
-                    table_songs.setItems(null);
-                    clearLabelsDisc();
-                    clearLabelsSong();
+                    final ArtistDAO a = new ArtistDAO(this.table_artists.getSelectionModel().getSelectedItem().getId());
+                    this.image_actual_artist.setImage(Tools.getImage(a.getPhoto(), false));
+                    this.name_actual_artist.setText("Nombre: " + a.getName());
+                    this.nationality_actual_artist.setText("Nacionalidad: " + a.getNationality());
+                    this.table_discs.setItems(FXCollections.observableArrayList(a.getDiscs()));
+                    this.table_songs.setItems(null);
+                    this.clearLabelsDisc();
+                    this.clearLabelsSong();
                 }
             });
             return cell;
         });
-        column_discs.setCellFactory(param -> {
+        this.column_discs.setCellFactory(_ -> {
             TableCell<IDisc, String> cell = new TableCell<>() {
                 @Override
-                protected void updateItem(String item, boolean empty) {
+                protected void updateItem(final String item, final boolean empty) {
                     super.updateItem(item, empty);
                     setText(item);
                 }
             };
-            cell.setOnMouseClicked(event -> {
+            cell.setOnMouseClicked(_ -> {
                 if (!cell.isEmpty()) {
-                    DiscDAO d = new DiscDAO(table_discs.getSelectionModel().getSelectedItem().getId());
-                    image_actual_disc.setImage(Tools.getImage(d.getPhoto(), false));
-                    pub_actual_disc.setText("Año: " + d.getPublicationDate().getYear());
-                    image_actual_artist.setImage(Tools.getImage(d.getArtist().getPhoto(), false));
-                    name_actual_artist.setText("Nombre: " + d.getArtist().getName());
-                    nationality_actual_artist.setText("Nacionalidad: " + d.getArtist().getNationality());
-                    table_songs.setItems(FXCollections.observableArrayList(d.getSongs()));
-                    name_actual_disc.setText("Nombre: " + d.getName() + "\nNumero de reproducciones: " + d.getnDiscPlay());
-                    clearLabelsSong();
+                    final DiscDAO d = new DiscDAO(this.table_discs.getSelectionModel().getSelectedItem().getId());
+                    this.image_actual_disc.setImage(Tools.getImage(d.getPhoto(), false));
+                    this.pub_actual_disc.setText("Año: " + d.getPublicationDate().getYear());
+                    this.image_actual_artist.setImage(Tools.getImage(d.getArtist().getPhoto(), false));
+                    this.name_actual_artist.setText("Nombre: " + d.getArtist().getName());
+                    this.nationality_actual_artist.setText("Nacionalidad: " + d.getArtist().getNationality());
+                    this.table_songs.setItems(FXCollections.observableArrayList(d.getSongs()));
+                    this.name_actual_disc.setText("Nombre: " + d.getName() + "\nNumero de reproducciones: " + d.getnDiscPlay());
+                    this.clearLabelsSong();
                 }
             });
             return cell;
         });
-        column_songs.setCellFactory(param -> {
+        this.column_songs.setCellFactory(_ -> {
             TableCell<ISong, String> cell = new TableCell<>() {
                 @Override
-                protected void updateItem(String item, boolean empty) {
+                protected void updateItem(final String item, final boolean empty) {
                     super.updateItem(item, empty);
                     setText(item);
                 }
@@ -389,42 +396,42 @@ public class MainController {
             cell.setOnMouseClicked(event -> {
                 if (event.getClickCount() > 1) {
                     if (!cell.isEmpty()) {
-                        SongDAO s = new SongDAO(table_songs.getSelectionModel().getSelectedItem().getId());
-                        stopSong();
-                        updateSongValues(s);
+                        final SongDAO s = new SongDAO(this.table_songs.getSelectionModel().getSelectedItem().getId());
+                        this.stopSong();
+                        this.updateSongValues(s);
                         mp_actual_song.play();
-                        updateSongLabels(s);
+                        this.updateSongLabels(s);
                     }
                 }
             });
             return cell;
         });
-        cb_playlists.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
+        this.cb_playlists.getSelectionModel().selectedItemProperty().addListener((_, _, newValue) -> {
             if (newValue != null) {
                 if (newValue.equals("Mis PlayLists")) {
-                    table_playlist.setItems(null);
-                    table_playlist.setItems(FXCollections.observableArrayList(actual_user.getSubPL()));
-                    table_comments.setItems(null);
-                    table_pl_songs.setItems(null);
-                    table_playlist.refresh();
+                    this.table_playlist.setItems(null);
+                    this.table_playlist.setItems(FXCollections.observableArrayList(actual_user.getSubPL()));
+                    this.table_comments.setItems(null);
+                    this.table_pl_songs.setItems(null);
+                    this.table_playlist.refresh();
                     Dialog.showInformation("Pestaña PlayList actualizada", "Ahora te mostraré tus playlists", "¡Encontrarás las que estás suscrito y las que has creado!");
                 } else if (newValue.equals("Todas las PlayList")) {
-                    table_playlist.setItems(null);
-                    table_playlist.setItems(FXCollections.observableArrayList(PlayListDAO.listAll()));
-                    table_comments.setItems(null);
-                    table_pl_songs.setItems(null);
-                    table_playlist.refresh();
+                    this.table_playlist.setItems(null);
+                    this.table_playlist.setItems(FXCollections.observableArrayList(PlayListDAO.listAll()));
+                    this.table_comments.setItems(null);
+                    this.table_pl_songs.setItems(null);
+                    this.table_playlist.refresh();
                     Dialog.showInformation("Pestaña PlayList actualizada", "Ahora te mostraré todas las playlists", "¡Puedes suscribirte a las que te gusten!");
                 }
             }
         });
-        btn_start.setOnAction(event -> Tools.unKnow());
-        table_playlist.refresh();
-        table_artists.refresh();
+        this.btn_start.setOnAction(_ -> Tools.unKnow());
+        this.table_playlist.refresh();
+        this.table_artists.refresh();
         //Configure Send Button and TextField to put comments while enter or send is pressed
-        btn_sendComment.setOnAction(event -> onClickSendComment());
-        tf_comment.setOnKeyPressed(event -> {
-            if (event.getCode() == KeyCode.ENTER) onClickSendComment();
+        this.btn_sendComment.setOnAction(_ -> this.onClickSendComment());
+        this.tf_comment.setOnKeyPressed(event -> {
+            if (event.getCode() == KeyCode.ENTER) this.onClickSendComment();
         });
         //---------------------------------------------------------------------------------
     }
@@ -433,7 +440,8 @@ public class MainController {
      * This method is used to create subscribe and unsubscribe buttons on the tableview of playlists
      */
     private void configureSubAndUnsubButtonsColumn() {
-        colBtnSub_unSub = new TableColumn<>("Sub/UnSub");
+        //Columna para boton suscribirse y desuscribirse
+        final TableColumn<IPlayList, Void> colBtnSub_unSub = new TableColumn<>("Sub/UnSub");
         colBtnSub_unSub.setStyle("-fx-alignment: CENTER;");
         Callback<TableColumn<IPlayList, Void>, TableCell<IPlayList, Void>> cellFactoryS = new Callback<>() {
             @Override
@@ -442,23 +450,23 @@ public class MainController {
                     private final JFXButton btn = new JFXButton();
 
                     @Override
-                    public void updateItem(Void item, boolean empty) {
+                    public void updateItem(final Void item, final boolean empty) {
                         super.updateItem(item, empty);
                         if (empty) {
-                            setGraphic(null);
+                            this.setGraphic(null);
                         } else {
                             if (getTableView().getItems().get(getIndex()).getCreator().getId() == actual_user.getId()) {
-                                setGraphic(null);
-                                setText("¡Eres el creador!");
+                                this.setGraphic(null);
+                                this.setText("¡Eres el creador!");
                             } else {
-                                PlayListDAO pl = new PlayListDAO(getTableView().getItems().get(getIndex()).getId());
-                                List<IUser> sub_list = pl.getSubs();
-                                if (sub_list != null && sub_list.size() != 0) {
+                                final PlayListDAO pl = new PlayListDAO(getTableView().getItems().get(getIndex()).getId());
+                                final List<IUser> sub_list = pl.getSubs();
+                                if (sub_list != null && !sub_list.isEmpty()) {
                                     if (sub_list.contains(actual_user)) {
-                                        btn.setText("❎");
-                                        btn.setStyle("-fx-background-color: rgb(241,65,65);");
-                                        setGraphic(btn);
-                                        btn.setOnAction((ActionEvent event) -> {
+                                        this.btn.setText("❎");
+                                        this.btn.setStyle("-fx-background-color: rgb(241,65,65);");
+                                        this.setGraphic(this.btn);
+                                        this.btn.setOnAction(_ -> {
                                             if (actual_user.unSubscribe(pl))
                                                 Dialog.showInformation("¡Éxito!", "Has cancelado tu suscripcion", "Dejaste de seguir la lista: " + pl.getName());
                                             table_playlist.setItems(FXCollections.observableArrayList(PlayListDAO.listAll()));
@@ -466,10 +474,10 @@ public class MainController {
                                         });
                                     }
                                 } else {
-                                    btn.setText("✅");
-                                    btn.setStyle("-fx-background-color: rgb(132,227,70);");
-                                    setGraphic(btn);
-                                    btn.setOnAction((ActionEvent event) -> {
+                                    this.btn.setText("✅");
+                                    this.btn.setStyle("-fx-background-color: rgb(132,227,70);");
+                                    setGraphic(this.btn);
+                                    this.btn.setOnAction(_ -> {
                                         if (actual_user.subscribe(pl))
                                             Dialog.showInformation("¡Éxito!", "Te has suscrito", "Ahora sigues la lista: " + pl.getName());
                                         table_playlist.setItems(FXCollections.observableArrayList(PlayListDAO.listAll()));
@@ -483,24 +491,24 @@ public class MainController {
             }
         };
         colBtnSub_unSub.setCellFactory(cellFactoryS);
-        table_playlist.getColumns().add(colBtnSub_unSub);
+        this.table_playlist.getColumns().add(colBtnSub_unSub);
     }
 
     /**
      * This method is called when we need to put a comment on a PlayList
      */
     private void onClickSendComment() {
-        if (!tf_comment.getText().trim().equals("")) {
-            if (table_playlist.getSelectionModel().getSelectedItem() != null && table_comments.getItems() != null) {
-                CommentDAO c = new CommentDAO();
+        if (!this.tf_comment.getText().trim().isEmpty()) {
+            if (this.table_playlist.getSelectionModel().getSelectedItem() != null && this.table_comments.getItems() != null) {
+                final CommentDAO c = new CommentDAO();
                 c.setUser(actual_user);
                 c.setTime(LocalDateTime.now());
-                c.setComment(tf_comment.getText().replace("\n", ""));
-                c.setPlayList(table_playlist.getSelectionModel().getSelectedItem());
+                c.setComment(this.tf_comment.getText().replace("\n", ""));
+                c.setPlayList(this.table_playlist.getSelectionModel().getSelectedItem());
                 c.persist();
-                tf_comment.clear();
-                table_comments.getItems().add(c);
-                table_comments.refresh();
+                this.tf_comment.clear();
+                this.table_comments.getItems().add(c);
+                this.table_comments.refresh();
             }
         }
     }
@@ -509,21 +517,21 @@ public class MainController {
      * With this method is used to configure search with the combobox value
      */
     private void configureSearchbar() {
-        tf_search.setPromptText("Busca aquí!");
-        tf_search.textProperty().addListener((obs, oldValue, newValue) -> {
-            switch (cb_search.getValue()) {
+        this.tf_search.setPromptText("Busca aquí!");
+        this.tf_search.textProperty().addListener((_, _, newValue) -> {
+            switch (this.cb_search.getValue()) {
                 case "Artista" -> {
-                    flArtist.setPredicate(a -> a.getName().toLowerCase().contains(newValue.toLowerCase().trim()));
-                    tabpane.getSelectionModel().select(0);
+                    this.flArtist.setPredicate(a -> a.getName().toLowerCase().contains(newValue.toLowerCase().trim()));
+                    this.tabpane.getSelectionModel().select(0);
                 }
                 case "PlayList" -> {
-                    flPlayList.setPredicate(pl -> pl.getName().toLowerCase().contains(newValue.toLowerCase().trim()));
-                    tabpane.getSelectionModel().select(1);
+                    this.flPlayList.setPredicate(pl -> pl.getName().toLowerCase().contains(newValue.toLowerCase().trim()));
+                    this.tabpane.getSelectionModel().select(1);
                 }
             }
         });
-        cb_search.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
-            if (newVal != null) tf_search.setText("");
+        this.cb_search.getSelectionModel().selectedItemProperty().addListener((_, _, newVal) -> {
+            if (newVal != null) this.tf_search.setText("");
         });
     }
 
@@ -540,44 +548,44 @@ public class MainController {
      * This method is used to configure next and prev buttons
      */
     private void configurePrevAndNext() {
-        btn_prev.setOnAction(event -> {
-            stopSong();
-            if (tabpane.getSelectionModel().isSelected(0)) {
-                if (table_songs.getItems() != null && table_songs.getSelectionModel().getSelectedItem() != null) {
-                    table_songs.getSelectionModel().selectPrevious();
-                    SongDAO s = new SongDAO(table_songs.getSelectionModel().getSelectedItem().getId());
-                    updateSongValues(s);
+        this.btn_prev.setOnAction(_ -> {
+            this.stopSong();
+            if (this.tabpane.getSelectionModel().isSelected(0)) {
+                if (this.table_songs.getItems() != null && this.table_songs.getSelectionModel().getSelectedItem() != null) {
+                    this.table_songs.getSelectionModel().selectPrevious();
+                    final SongDAO s = new SongDAO(this.table_songs.getSelectionModel().getSelectedItem().getId());
+                    this.updateSongValues(s);
                     mp_actual_song.play();
-                    updateSongLabels(s);
+                    this.updateSongLabels(s);
                 }
-            } else if (tabpane.getSelectionModel().isSelected(1)) {
-                if (table_pl_songs.getItems() != null && table_pl_songs.getSelectionModel().getSelectedItem() != null) {
-                    table_pl_songs.getSelectionModel().selectPrevious();
-                    SongDAO s = new SongDAO(table_pl_songs.getSelectionModel().getSelectedItem().getId());
-                    updateSongValues(s);
+            } else if (this.tabpane.getSelectionModel().isSelected(1)) {
+                if (this.table_pl_songs.getItems() != null && this.table_pl_songs.getSelectionModel().getSelectedItem() != null) {
+                    this.table_pl_songs.getSelectionModel().selectPrevious();
+                    final SongDAO s = new SongDAO(this.table_pl_songs.getSelectionModel().getSelectedItem().getId());
+                    this.updateSongValues(s);
                     mp_actual_song.play();
-                    updateSongLabels(s);
+                    this.updateSongLabels(s);
                 }
             }
 
         });
-        btn_next.setOnAction(event -> {
-            stopSong();
-            if (tabpane.getSelectionModel().isSelected(0)) {
-                if (table_songs.getItems() != null && table_songs.getSelectionModel().getSelectedItem() != null) {
-                    table_songs.getSelectionModel().selectNext();
-                    SongDAO s = new SongDAO(table_songs.getSelectionModel().getSelectedItem().getId());
-                    updateSongValues(s);
+        this.btn_next.setOnAction(_ -> {
+            this.stopSong();
+            if (this.tabpane.getSelectionModel().isSelected(0)) {
+                if (this.table_songs.getItems() != null && this.table_songs.getSelectionModel().getSelectedItem() != null) {
+                    this.table_songs.getSelectionModel().selectNext();
+                    final SongDAO s = new SongDAO(this.table_songs.getSelectionModel().getSelectedItem().getId());
+                    this.updateSongValues(s);
                     mp_actual_song.play();
-                    updateSongLabels(s);
+                    this.updateSongLabels(s);
                 }
-            } else if (tabpane.getSelectionModel().isSelected(1)) {
-                if (table_pl_songs.getItems() != null && table_pl_songs.getSelectionModel().getSelectedItem() != null) {
-                    table_pl_songs.getSelectionModel().selectNext();
-                    SongDAO s = new SongDAO(table_pl_songs.getSelectionModel().getSelectedItem().getId());
-                    updateSongValues(s);
+            } else if (this.tabpane.getSelectionModel().isSelected(1)) {
+                if (this.table_pl_songs.getItems() != null && this.table_pl_songs.getSelectionModel().getSelectedItem() != null) {
+                    this.table_pl_songs.getSelectionModel().selectNext();
+                    final SongDAO s = new SongDAO(this.table_pl_songs.getSelectionModel().getSelectedItem().getId());
+                    this.updateSongValues(s);
                     mp_actual_song.play();
-                    updateSongLabels(s);
+                    this.updateSongLabels(s);
                 }
             }
         });
@@ -588,11 +596,11 @@ public class MainController {
      *
      * @param s song to update the labels
      */
-    private void updateSongLabels(SongDAO s) {
+    private void updateSongLabels(final SongDAO s) {
         if (s != null) {
-            duration_actual_song.setText("Duración : " + Math.round(s.getDuration() / 3600) + "h:" + Math.round((s.getDuration() % 3600) / 60) + "m:" + Math.round(s.getDuration() % 60) + "s");
-            nrep_actual_song.setText("Número reproducciones: " + s.getNPlays());
-            genre_actual_song.setText("Género: " + s.getGenre().getName());
+            this.duration_actual_song.setText("Duración : " + Math.round(s.getDuration() / 3600) + "h:" + Math.round((s.getDuration() % 3600) / 60) + "m:" + Math.round(s.getDuration() % 60) + "s");
+            this.nrep_actual_song.setText("Número reproducciones: " + s.getNPlays());
+            this.genre_actual_song.setText("Género: " + s.getGenre().getName());
         }
     }
 
@@ -600,18 +608,18 @@ public class MainController {
      * This method is used to clear Labels on Disc TitledPane
      */
     private void clearLabelsDisc() {
-        pub_actual_disc.setText("");
-        name_actual_disc.setText("");
-        image_actual_disc.setImage(Tools.default_photo_disc);
+        this.pub_actual_disc.setText("");
+        this.name_actual_disc.setText("");
+        this.image_actual_disc.setImage(Tools.default_photo_disc);
     }
 
     /**
      * This method is used to clear Labels on Song TitledPane
      */
     private void clearLabelsSong() {
-        duration_actual_song.setText("");
-        nrep_actual_song.setText("");
-        genre_actual_song.setText("");
+        this.duration_actual_song.setText("");
+        this.nrep_actual_song.setText("");
+        this.genre_actual_song.setText("");
     }
 
 }

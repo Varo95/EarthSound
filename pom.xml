@@ -11,6 +11,7 @@
         <maven.compiler.target>25</maven.compiler.target>
         <javafx.version>25.0.5.1</javafx.version>
         <javafx.platform>win</javafx.platform>
+        <jave.binaries>win64</jave.binaries>
     </properties>
     <repositories>
         <repository>
@@ -136,7 +137,18 @@
         </dependency>
         <dependency>
             <groupId>ws.schild</groupId>
-            <artifactId>jave-all-deps</artifactId>
+            <artifactId>jave-core</artifactId>
+            <version>4.2.0</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.slf4j</groupId>
+                    <artifactId>slf4j-api</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>ws.schild</groupId>
+            <artifactId>jave-nativebin-${jave.binaries}</artifactId>
             <version>4.2.0</version>
             <exclusions>
                 <exclusion>

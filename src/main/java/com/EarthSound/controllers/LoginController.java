@@ -18,6 +18,8 @@ import javafx.stage.Stage;
 import javafx.util.Duration;
 
 public class LoginController {
+    private static final DataConnection DC = Tools.loadXML();
+    private Tooltip toolTip;
     @FXML
     private MenuItem menu_admin;
     @FXML
@@ -28,8 +30,6 @@ public class LoginController {
     private PasswordField tfpasswd;
     @FXML
     private JFXButton btn_registry, btn_login;
-    private Tooltip toolTip;
-    private static final DataConnection dc = Tools.loadXML();
 
     @FXML
     protected void initialize() {
@@ -41,7 +41,7 @@ public class LoginController {
         this.toolTip.setMinWidth(50);
         //------------------------
         this.menu_admin.setOnAction(_ -> {
-            if (this.tfnick.getText().equals(dc.getUser()) && this.tfpasswd.getText().equals(dc.getPassword())) {
+            if (this.tfnick.getText().equals(DC.getUser()) && this.tfpasswd.getText().equals(DC.getPassword())) {
                 this.tfnick.clear();
                 this.tfpasswd.clear();
                 App.loadScene(new Stage(), "admin", "Administración", true, true);
@@ -89,7 +89,7 @@ public class LoginController {
             u.setName(this.tfnick.getText());
             u.setPassword(this.tfpasswd.getText());
             if (!UserDAO.checkUser(u)) {
-                ProfileController.setActual_user(u);
+                ProfileController.setActualUser(u);
                 App.loadScene(new Stage(), "profile", " Crear cuenta", true, false);
                 this.tfnick.clear();
                 this.tfpasswd.clear();

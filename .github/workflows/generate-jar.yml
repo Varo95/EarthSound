@@ -30,10 +30,13 @@ jobs:
         include:
           - os: ubuntu-latest
             javafx_platform: linux
+            jave_binaries: linux64
           - os: windows-latest
             javafx_platform: win
+            jave_binaries: win64
           - os: macos-latest
             javafx_platform: mac
+            jave_binaries: osxm1
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     needs: create-release
@@ -56,7 +59,7 @@ jobs:
         run: ./mvnw wrapper:wrapper
 
       - name: Build with Maven
-        run: ./mvnw clean package "-Djavafx.platform=${{ matrix.javafx_platform }}"
+        run: ./mvnw clean package "-Djavafx.platform=${{ matrix.javafx_platform }}" "-Djave.binaries=${{ matrix.jave_binaries }}"
 
       - name: Upload Jar
         env:
