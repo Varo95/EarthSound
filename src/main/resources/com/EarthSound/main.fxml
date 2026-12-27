@@ -240,6 +240,7 @@
                                 <TableColumn fx:id="tc_pl_desc" prefWidth="75.0" text="Descripción" />
                                 <TableColumn fx:id="tc_pl_creator" prefWidth="75.0" text="Creador" />
                                 <TableColumn fx:id="tc_pl_n_subs" prefWidth="75.0" text="Nº Suscriptores" />
+                                <TableColumn fx:id="tc_pl_sub_unsub" prefWidth="75.0" text="NSub/UnSub" />
                             </columns>
                             <columnResizePolicy>
                                 <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
@@ -266,10 +267,11 @@
                             <columns>
                                 <TableColumn fx:id="tc_comment_date" maxWidth="200.0" minWidth="125.0" prefWidth="-1.0" resizable="false" text="Fecha" />
                                 <TableColumn fx:id="tc_comment_user" maxWidth="100.0" minWidth="75.0" prefWidth="100.0" text="Usuario" />
-                                <TableColumn fx:id="tc_comment_comment" maxWidth="1.7976931348623157E308" minWidth="-1.0" prefWidth="-1.0" text="Comentario" />
+                                <TableColumn fx:id="tc_comment_edit_delete" maxWidth="200.0" minWidth="125.0" prefWidth="-1.0" text="Editar/Eliminar" />
+                                <TableColumn fx:id="tc_comment_comment" text="Comentario" />
                             </columns>
                             <columnResizePolicy>
-                                <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+                                <TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN" />
                             </columnResizePolicy>
                         </TableView>
                         <GridPane GridPane.rowIndex="1">

@@ -93,7 +93,7 @@ public class ProfileController {
             if (Dialog.showConfirmation("¿Desbloquear?", "¿Desea realizar cambios en su perfil?", "")) {
                 final User u = new User();
                 u.setName(this.tfnick.getText());
-                u.setPassword(Dialog.showDialogString("Cuidado", "Para verificar que es ud, le pedimos otra vez la contraseña", "Introduzca su contraseña actual"));
+                u.setPassword(Dialog.showDialogString("Cuidado", "Para verificar que es ud, le pedimos otra vez la contraseña", "Introduzca su contraseña actual", ""));
                 if (u.getPassword() != null) {
                     if (UserDAO.checkUser(u)) {
                         this.tfpasswd.clear();

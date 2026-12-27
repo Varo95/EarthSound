@@ -19,7 +19,6 @@ public class App extends Application {
 
     @Override
     public void start(Stage stage) {
-        SQL.connect();
         loadScene(stage, "login", " EarthSound", false, false);
     }
 
@@ -70,6 +69,7 @@ public class App extends Application {
     }
 
     public static void main(String[] args) {
+        SQL.connect();
         launch(args);
         SQL.disconnect();
     }

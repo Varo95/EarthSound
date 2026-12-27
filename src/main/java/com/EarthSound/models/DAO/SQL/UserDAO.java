@@ -2,7 +2,7 @@ package com.EarthSound.models.DAO.SQL;
 
 import com.EarthSound.interfaces.IBeans.IUser;
 import com.EarthSound.interfaces.IBeans.IPlayList;
-import com.EarthSound.interfaces.SQL.IUserDAO;
+import com.EarthSound.interfaces.IDAO.IUserDAO;
 import com.EarthSound.models.beans.User;
 import com.EarthSound.utils.Tools;
 import com.EarthSound.utils.connections.SQL;
@@ -34,9 +34,9 @@ public class UserDAO extends User implements IUserDAO {
 
         GETMYPL("SELECT id,name,description FROM playlist WHERE id_ucreator=? "),
         GETSUBSPL("SELECT playlist.id as id,name,description,id_ucreator FROM playlist, subscribe WHERE subscribe.id_playlist=playlist.id AND subscribe.id_user=?");
-        private String q;
+        private final String q;
 
-        querys(String q) {
+        querys(final String q) {
             this.q = q;
         }
 
@@ -49,45 +49,79 @@ public class UserDAO extends User implements IUserDAO {
         super();
     }
 
-    public UserDAO(long id) {
+    public UserDAO(final long id) {
         super();
-        List<Object> params = new ArrayList<>();
-        params.add(id);
-        ResultSet rs = SQL.execQuery(querys.SELECT_BY_ID.getQ(), params);
+        final ResultSet rs = SQL.execQuery(querys.SELECT_BY_ID.getQ(), List.of(id));
         if (rs != null) {
             try {
                 while (rs.next()) {
-                    User u = instanceBuilder(rs);
+                    final User u = instanceBuilder(rs);
                     setId(u.getId());
                     setName(u.getName());
                     setPassword(u.getPassword());
                     setPhoto(u.getPhoto());
                     setDisabled(u.isDisabled());
-                    setSubPL(null);
                 }
                 rs.close();
-            } catch (SQLException e) {
-                logger.error("Hubo un error en la conexión a la base de datos al instanciar el UserDAO con el id: "+id+
-                        "\nCon el mensaje:\n"+e.getMessage());
+            } catch (final SQLException e) {
+                logger.error("Hubo un error en la conexión a la base de datos al instanciar el UserDAO con el id: {}\nCon el mensaje:\n{}", id, e.getMessage());
             }
         }
     }
 
     @Override
+    public List<IPlayList> getSubPL() {
+        final List<IPlayList> result = super.getSubPL();
+        try {
+            for(final querys q : List.of(querys.GETMYPL, querys.GETSUBSPL)){
+                final ResultSet rs = SQL.execQuery(q.getQ(), List.of(getId()));
+                if (rs != null) {
+                    if(q == querys.GETMYPL){
+                        result.clear();
+                    }
+                    while (rs.next()) {
+                        final PlayListDAO pl = new PlayListDAO(rs.getLong("id"));
+                        pl.setCreator(q == querys.GETMYPL ? this : new UserDAO(rs.getLong("id_ucreator")));
+                        result.add(pl);
+                    }
+                    rs.close();
+                }
+            }
+            super.setSubPL(result);
+        } catch (final SQLException e) {
+            logger.error("Hubo un error en la conexión a la base de datos al replegar las playlists del usuario:{}\nCon el mensaje:\n{}", getName(), e.getMessage());
+        }
+        return result;
+    }
+
+    @Override
+    public void setDisabled(final boolean disabled) {
+        final long id = SQL.execUpdate(querys.DISABLE_USER_BYID.getQ(), List.of(disabled, getId()), false);
+        if (id == -1) {
+            logger.error("Hubo un error al intentar desactivar el usuario");
+        }
+    }
+
+    @Override
+    public boolean subscribe(final IPlayList pl){
+        final long id = SQL.execUpdate(querys.SUBSCRIBE.getQ(), List.of(getId(), pl.getId()),true);
+        return id != -1;
+    }
+
+    @Override
+    public boolean unSubscribe(final IPlayList pl){
+        final long id = SQL.execUpdate(querys.UNSUBSCRIBE.getQ(), List.of(pl.getId(), getId()), false);
+        return id != -1;
+    }
+
+    @Override
     public void persist() {
-        querys q;
-        List<Object> params = new ArrayList<>();
-        params.add(getName());
-        params.add(Tools.encryptMD5(getPassword()));
-        params.add(getPhoto());
-        params.add(isDisabled());
-        if (getId() == -1) {
-            q = querys.INSERT;
-        } else {
-            q = querys.UPDATE_BY_ID;
+        final List<Object> params = new ArrayList<>(List.of(getName(), Tools.encryptMD5(getPassword()), getPhoto(), isDisabled()));
+        final querys q = (getId() == -1) ? querys.INSERT : querys.UPDATE_BY_ID;
+        if(getId() != -1){
             params.add(getId());
         }
-        long rs = SQL.execUpdate(q.getQ(), params, (q == querys.INSERT));
+        final long rs = SQL.execUpdate(q.getQ(), params, (q == querys.INSERT));
         if (q == querys.INSERT) {
             this.setId(rs);
         }
@@ -95,82 +129,17 @@ public class UserDAO extends User implements IUserDAO {
 
     @Override
     public void remove() {
-        querys q = querys.DELETE_BY_ID;
-        List<Object> params = new ArrayList<>();
-        params.add(getId());
-        long rs = SQL.execUpdate(q.getQ(), params, false);
+        final long rs = SQL.execUpdate(querys.DELETE_BY_ID.getQ(), List.of(getId()), false);
         if (rs == -1) {
-            logger.error("Hubo un error al intentar eliminar el usuario con nombre: "+getId()+"."+getName());
+            logger.error("Hubo un error al intentar eliminar el usuario con nombre: {}.{}", getId(), getName());
         }
     }
 
-    @Override
-    public List<IPlayList> getSubPL() {
-        List<IPlayList> result = super.getSubPL();
-        List<Object> params = new ArrayList<>();
-        params.add(getId());
-        try {
-            ResultSet rs = SQL.execQuery(querys.GETMYPL.getQ(), params);
-            if (rs != null) {
-                result = new ArrayList<>();
-                while (rs.next()) {
-                    PlayListDAO pl = new PlayListDAO(rs.getLong("id"));
-                    pl.setCreator(this);
-                    result.add(pl);
-                }
-                rs.close();
-            }
-            ResultSet rs1 = SQL.execQuery(querys.GETSUBSPL.getQ(), params);
-            if (rs1 != null) {
-                if(result==null) result=new ArrayList<>();
-                while (rs1.next()) {
-                    PlayListDAO pl = new PlayListDAO(rs1.getLong("id"));
-                    pl.setCreator(new UserDAO(rs1.getLong("id_ucreator")));
-                    result.add(pl);
-                }
-                rs1.close();
-            }
-            super.setSubPL(result);
-        } catch (SQLException e) {
-            logger.error("Hubo un error en la conexión a la base de datos al replegar las playlists del usuario:"+getName()+
-                    "\nCon el mensaje:\n"+e.getMessage());
-        }
-        return result;
-    }
+//------------------------------------------------------Utilidades------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
-    @Override
-    public void setDisabled(boolean disabled) {
-        List<Object> params = new ArrayList<>();
-        params.add(disabled);
-        params.add(getId());
-        long id = SQL.execUpdate(querys.DISABLE_USER_BYID.getQ(), params, false);
-        if (id == -1) {
-            logger.error("Hubo un error al intentar desactivar el usuario");
-        }
-    }
-
-    @Override
-    public boolean subscribe(IPlayList pl){
-        List<Object> params = new ArrayList<>();
-        params.add(getId());
-        params.add(pl.getId());
-        long id = SQL.execUpdate(querys.SUBSCRIBE.getQ(),params,true);
-        return id != -1;
-    }
-
-    @Override
-    public boolean unSubscribe(IPlayList pl){
-        List<Object> params = new ArrayList<>();
-        params.add(pl.getId());
-        params.add(getId());
-        long id = SQL.execUpdate(querys.UNSUBSCRIBE.getQ(), params, false);
-        return id != -1;
-    }
-
-    //Utilidades
-
-    public static User instanceBuilder(ResultSet rs) {
-        User result = new User();
+    public static User instanceBuilder(final ResultSet rs) {
+        final User result = new User();
         if (rs != null) {
             try {
                 result.setId(rs.getLong("id"));
@@ -178,9 +147,8 @@ public class UserDAO extends User implements IUserDAO {
                 result.setPassword(rs.getString("passwd"));
                 result.setPhoto(rs.getString("photoURL"));
                 result.setDisabled(rs.getBoolean("disabled"));
-                result.setSubPL(null);
-            } catch (SQLException e) {
-                logger.error("Hubo un error al instanciar un Usuario con el instancebuilder en:\n"+e.getMessage());
+            } catch (final SQLException e) {
+                logger.error("Hubo un error al instanciar un Usuario con el instancebuilder en:\n{}", e.getMessage());
             }
         }
         return result;
@@ -191,38 +159,27 @@ public class UserDAO extends User implements IUserDAO {
      * @param userToCheck the user that needs to verify is password
      * @return true if registered and hashpassword matches, false if not registered or not matches
      */
-    public static boolean checkUser(IUser userToCheck){
-        String encryptedUPwd = Tools.encryptMD5(userToCheck.getPassword());
-        List<Object> params = new ArrayList<>();
-        String encryptedDBPwd="";
-        if(userToCheck.getId()!=-1){
-            params.add(userToCheck.getId());
-            try {
-                ResultSet rs = SQL.execQuery(querys.GETPASSWORD_BY_ID.getQ(), params);
-                if (rs != null) {
-                    while (rs.next()) {
-                        encryptedDBPwd = rs.getString("passwd");
-                    }
-                    rs.close();
-                }
-            }catch (SQLException e){
-                logger.error("Hubo un error al intentar recuperar la contraseña del usuario por el id. Con el mensaje:\n"+e.getMessage());
-            }
-        }else{
-            params.add(userToCheck.getName());
-            try {
-                ResultSet rs = SQL.execQuery(querys.GETPASSWORD_BY_NAME.getQ(), params);
-                if (rs != null) {
-                    while (rs.next()) {
-                        encryptedDBPwd = rs.getString("passwd");
+    public static boolean checkUser(final IUser userToCheck) {
+        final boolean hasId = userToCheck.getId() != -1;
+        final querys query = hasId ? querys.GETPASSWORD_BY_ID : querys.GETPASSWORD_BY_NAME;
+        final Object param = hasId ? userToCheck.getId() : userToCheck.getName();
+        final String criteria = hasId ? "el id" : "el nombre";
+
+        String encryptedDBPwd = "";
+
+        try (final ResultSet rs = SQL.execQuery(query.getQ(), List.of(param))) {
+            if (rs != null) {
+                while (rs.next()) {
+                    encryptedDBPwd = rs.getString("passwd");
+                    if (!hasId) {
                         userToCheck.setId(rs.getLong("id"));
                     }
-                    rs.close();
                 }
-            }catch (SQLException e){
-                logger.error("Hubo un error al intentar recuperar la contraseña del usuario con el nombre. Con el mensaje:\n"+e.getMessage());
             }
+        } catch (final SQLException e) {
+            logger.error("Hubo un error al intentar recuperar la contraseña del usuario por {}. Con el mensaje:\n{}", criteria, e.getMessage());
         }
-        return encryptedUPwd.equals(encryptedDBPwd);
+        return !encryptedDBPwd.isEmpty() && Tools.encryptMD5(userToCheck.getPassword()).equals(encryptedDBPwd);
     }
+
 }

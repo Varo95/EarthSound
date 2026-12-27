@@ -56,8 +56,8 @@ public class UserPlayListController {
         this.addDeleteButtonToTables();
         this.add_pl.setOnAction(_ -> {
             final PlayListDAO pl = new PlayListDAO();
-            final String name = Dialog.showDialogString("Creando nueva PlayList", "", "Introduzca el nuevo nombre de la PlayList");
-            final String description = Dialog.showDialogString("Añadir descripcion", "", "Introduzca una breve descripcion de la PlayList");
+            final String name = Dialog.showDialogString("Creando nueva PlayList", "", "Introduzca el nuevo nombre de la PlayList", "");
+            final String description = Dialog.showDialogString("Añadir descripcion", "", "Introduzca una breve descripcion de la PlayList", "");
             if (name != null && description != null) {
                 pl.setName(name);
                 pl.setDescription(description);
@@ -138,7 +138,7 @@ public class UserPlayListController {
                 if (event.getClickCount() > 1) {
                     if (!cell.isEmpty()) {
                         final PlayListDAO pl = new PlayListDAO(this.table_playlist.getSelectionModel().getSelectedItem().getId());
-                        final String newName = Dialog.showDialogString("Actualizando nombre de la lista",pl.getName(),"Introduzca un nuevo nombre");
+                        final String newName = Dialog.showDialogString("Actualizando nombre de la lista",pl.getName(),"Introduzca un nuevo nombre", pl.getName());
                         if(newName!=null){
                             pl.setName(newName);
                             pl.persist();
@@ -163,7 +163,7 @@ public class UserPlayListController {
                 if (event.getClickCount() > 1) {
                     if (!cell.isEmpty()) {
                         final PlayListDAO pl = new PlayListDAO(this.table_playlist.getSelectionModel().getSelectedItem().getId());
-                        final String newDescription = Dialog.showDialogString("Actualizando descripción de la lista ",pl.getDescription(),"Introduzca un nuevo nombre");
+                        final String newDescription = Dialog.showDialogString("Actualizando descripción de la lista ", pl.getDescription(),"Introduzca un nuevo nombre", pl.getDescription());
                         if(newDescription!=null){
                             pl.setDescription(newDescription);
                             pl.persist();
@@ -185,7 +185,7 @@ public class UserPlayListController {
         //Añadimos el botón eliminar a la tabla PlayList
         final TableColumn<IPlayList, Void> colBtnPL = new TableColumn<>("Eliminar");
         colBtnPL.setStyle("-fx-alignment: CENTER;");
-        Callback<TableColumn<IPlayList, Void>, TableCell<IPlayList, Void>> cellFactoryPL = new Callback<>() {
+        final Callback<TableColumn<IPlayList, Void>, TableCell<IPlayList, Void>> cellFactoryPL = new Callback<>() {
             @Override
             public TableCell<IPlayList, Void> call(final TableColumn<IPlayList, Void> param) {
                 return new TableCell<>() {
@@ -213,9 +213,9 @@ public class UserPlayListController {
         this.table_playlist.getColumns().add(colBtnPL);
         //------------------------------------------------------------------
         //Añadimos el botón eliminar a una nueva columna en la tabla canción
-        TableColumn<ISong, Void> colBtnS = new TableColumn<>("Eliminar");
+        final TableColumn<ISong, Void> colBtnS = new TableColumn<>("Eliminar");
         colBtnS.setStyle("-fx-alignment: CENTER;");
-        Callback<TableColumn<ISong, Void>, TableCell<ISong, Void>> cellFactoryS = new Callback<>() {
+        final Callback<TableColumn<ISong, Void>, TableCell<ISong, Void>> cellFactoryS = new Callback<>() {
             @Override
             public TableCell<ISong, Void> call(final TableColumn<ISong, Void> param) {
                 return new TableCell<>() {

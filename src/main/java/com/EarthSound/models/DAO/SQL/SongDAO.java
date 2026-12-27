@@ -1,6 +1,6 @@
 package com.EarthSound.models.DAO.SQL;
 
-import com.EarthSound.interfaces.SQL.ISongDAO;
+import com.EarthSound.interfaces.IDAO.ISongDAO;
 import com.EarthSound.models.beans.Song;
 import com.EarthSound.utils.connections.SQL;
 import org.slf4j.Logger;
@@ -23,8 +23,8 @@ public class SongDAO extends Song implements ISongDAO {
         UPDATE_BY_ID("UPDATE song SET name=?,duration=?,songURL=?,id_genre=?,n_plays=?,id_disc=? WHERE id=?"),
         DELETE_BY_ID("DELETE FROM song WHERE id=?"),
         ADDNPLAY("UPDATE song SET n_plays=? WHERE id=?");
-        private String q;
-        querys(String q) {
+        private final String q;
+        querys(final String q) {
             this.q = q;
         }
         public String getQ() {
@@ -36,15 +36,13 @@ public class SongDAO extends Song implements ISongDAO {
         super();
     }
 
-    public SongDAO(long id){
+    public SongDAO(final long id){
         super();
-        List<Object> params = new ArrayList<>();
-        params.add(id);
-        ResultSet rs = SQL.execQuery(querys.SELECT_BY_ID.getQ(), params);
+        final ResultSet rs = SQL.execQuery(querys.SELECT_BY_ID.getQ(), List.of(id));
         if (rs != null) {
             try {
                 while (rs.next()) {
-                    Song s = instanceBuilder(rs);
+                    final Song s = instanceBuilder(rs);
                     setId(s.getId());
                     setName(s.getName());
                     setDuration(s.getDuration());
@@ -54,30 +52,20 @@ public class SongDAO extends Song implements ISongDAO {
                     setDisc(s.getDisc());
                 }
                 rs.close();
-            }catch (SQLException e){
-                logger.error("Hubo un error en la conexión a la base de datos al instanciar el SongDAO con el id: "+id+
-                        "\nCon el mensaje:\n"+e.getMessage());
+            }catch (final SQLException e){
+                logger.error("Hubo un error en la conexión a la base de datos al instanciar el SongDAO con el id: {}\nCon el mensaje:\n{}", id, e.getMessage());
             }
         }
     }
 
     @Override
     public void persist() {
-        querys q;
-        List<Object> params = new ArrayList<>();
-        params.add(getName());
-        params.add(getDuration());
-        params.add(getSongURL());
-        params.add(getGenre().getId());
-        params.add(getNPlays());
-        params.add(getDisc().getId());
-        if (getId() == -1) {
-            q = querys.INSERT;
-        } else {
-            q = querys.UPDATE_BY_ID;
+        List<Object> params = new ArrayList<>(List.of(getName(), getDuration(), getSongURL(), getGenre().getId(), getNPlays(), getDisc().getId()));
+        final querys q = (getId() == -1) ? querys.INSERT : querys.UPDATE_BY_ID;
+        if(getId() != -1){
             params.add(getId());
         }
-        long rs = SQL.execUpdate(q.getQ(), params, (q == querys.INSERT));
+        final long rs = SQL.execUpdate(q.getQ(), params, (q == querys.INSERT));
         if (q == querys.INSERT) {
             this.setId(rs);
         }
@@ -85,32 +73,26 @@ public class SongDAO extends Song implements ISongDAO {
 
     @Override
     public void remove() {
-        querys q = querys.DELETE_BY_ID;
-        List<Object> params = new ArrayList<>();
-        params.add(getId());
-        long rs = SQL.execUpdate(q.getQ(), params, false);
-        if(rs==-1){
-            logger.error("No se pudo eliminar la canción con el id:"+getId());
+        final long rs = SQL.execUpdate(querys.DELETE_BY_ID.getQ(), List.of(getId()), false);
+        if(rs == -1){
+            logger.error("No se pudo eliminar la canción con el id:{}", getId());
         }
     }
 
     @Override
-    public void setNPlays(long nPlays) {
-        if(getId()!=-1) {
-            querys q = querys.ADDNPLAY;
-            List<Object> params = new ArrayList<>();
-            params.add(nPlays);
-            params.add(getId());
-            long rs = SQL.execUpdate(q.getQ(),params, false);
-            if(rs ==-1){
-                logger.error("No se pudo actualizar el número de plays de la canción: "+getId()+"."+getName());
+    public void setNPlays(final long nPlays) {
+        if(getId() != -1) {
+            final long rs = SQL.execUpdate(querys.ADDNPLAY.getQ(), List.of(nPlays, getId()), false);
+            if(rs == -1){
+                logger.error("No se pudo actualizar el número de plays de la canción: {}.{}", getId(), getName());
             }
         }
     }
 
-    //Utils
-    public static Song instanceBuilder(ResultSet rs){
-        Song result = new Song();
+//------------------------------------------------------Utilidades------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
+    public static Song instanceBuilder(final ResultSet rs){
+        final Song result = new Song();
         if (rs != null) {
             try {
                 result.setId(rs.getLong("id"));
@@ -120,8 +102,8 @@ public class SongDAO extends Song implements ISongDAO {
                 result.setGenre(new GenreDAO(rs.getLong("id_genre")));
                 result.setNPlays(rs.getLong("n_plays"));
                 result.setDisc(new DiscDAO(rs.getLong("id_disc")));
-            } catch (SQLException e) {
-                logger.error("Hubo un error al instanciar una Canción con el instancebuilder en:\n"+e.getMessage());
+            } catch (final SQLException e) {
+                logger.error("Hubo un error al instanciar una Canción con el instancebuilder en:\n{}", e.getMessage());
             }
         }
         return result;

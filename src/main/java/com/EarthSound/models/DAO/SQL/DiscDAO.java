@@ -1,7 +1,7 @@
 package com.EarthSound.models.DAO.SQL;
 
 import com.EarthSound.interfaces.IBeans.ISong;
-import com.EarthSound.interfaces.SQL.IDiscDAO;
+import com.EarthSound.interfaces.IDAO.IDiscDAO;
 import com.EarthSound.models.beans.Disc;
 import com.EarthSound.utils.connections.SQL;
 import org.slf4j.Logger;
@@ -24,7 +24,7 @@ public class DiscDAO extends Disc implements IDiscDAO {
         DELETE_BY_ID("DELETE FROM disc WHERE id=?"),
 
         GETSONGS("SELECT id FROM song WHERE id_disc=? ");
-        private String q;
+        private final String q;
 
         querys(String q) {
             this.q = q;
@@ -39,74 +39,60 @@ public class DiscDAO extends Disc implements IDiscDAO {
         super();
     }
 
-    public DiscDAO(long id) {
+    public DiscDAO(final long id) {
         super();
-        List<Object> params = new ArrayList<>();
-        params.add(id);
-        ResultSet rs = SQL.execQuery(querys.SELECT_BY_ID.getQ(), params);
+        final ResultSet rs = SQL.execQuery(querys.SELECT_BY_ID.getQ(), List.of(id));
         if (rs != null) {
             try {
                 while (rs.next()) {
-                    Disc d = instanceBuilder(rs);
+                    final Disc d = instanceBuilder(rs);
                     setId(d.getId());
                     setName(d.getName());
                     setPhoto(d.getPhoto());
                     setPublicationDate(d.getPublicationDate());
                     setArtist(d.getArtist());
-                    setSongs(null);
                 }
                 rs.close();
-            } catch (SQLException e) {
-                logger.error("Hubo un error en la conexión a la base de datos al instanciar el DiscDAO con el id: "+id+
-                        "\nCon el mensaje:\n"+e.getMessage());
+            } catch (final SQLException e) {
+                logger.error("Hubo un error en la conexión a la base de datos al instanciar el DiscDAO con el id: {}\nCon el mensaje:\n{}", id, e.getMessage());
             }
         }
     }
 
     @Override
     public List<ISong> getSongs() {
-        List<ISong> result = super.getSongs();
-        List<Object> params = new ArrayList<>();
-        params.add(getId());
+        final List<ISong> result = super.getSongs();
         try {
-            ResultSet rs = SQL.execQuery(querys.GETSONGS.getQ(), params);
+            final ResultSet rs = SQL.execQuery(querys.GETSONGS.getQ(), List.of(getId()));
             if (rs != null) {
-                result = new ArrayList<>();
+                result.clear();
                 while (rs.next()) {
-                    SongDAO s = new SongDAO(rs.getLong("id"));
+                    final SongDAO s = new SongDAO(rs.getLong("id"));
                     s.setDisc(this);
                     result.add(s);
                 }
                 super.setSongs(result);
                 rs.close();
             }
-        } catch (SQLException e) {
-            logger.error("Hubo un error en la conexión a la base de datos al replegar las canciones del disco:"+getName()+
-                    "\nCon el mensaje:\n"+e.getMessage());
+        } catch (final SQLException e) {
+            logger.error("Hubo un error en la conexión a la base de datos al replegar las canciones del disco: {}\nCon el mensaje:\n{}", getName(), e.getMessage());
         }
         return result;
     }
 
     @Override
-    public void setSongs(List<ISong> songs) {
+    public void setSongs(final List<ISong> songs) {
         super.setSongs(songs);
     }
 
     @Override
     public void persist() {
-        querys q;
-        List<Object> params = new ArrayList<>();
-        params.add(getName());
-        params.add(getPhoto());
-        params.add(getPublicationDate());
-        params.add(getArtist().getId());
-        if (getId() == -1) {
-            q = querys.INSERT;
-        } else {
-            q = querys.UPDATE_BY_ID;
+        final List<Object> params = new ArrayList<>(List.of(getName(), getPhoto(), getPublicationDate(), getArtist().getId()));
+        final querys q = (getId() == -1) ? querys.INSERT : querys.UPDATE_BY_ID;
+        if(getId() != -1){
             params.add(getId());
         }
-        long rs = SQL.execUpdate(q.getQ(), params, (q == querys.INSERT));
+        final long rs = SQL.execUpdate(q.getQ(), params, (q == querys.INSERT));
         if (q == querys.INSERT) {
             this.setId(rs);
         }
@@ -114,19 +100,16 @@ public class DiscDAO extends Disc implements IDiscDAO {
 
     @Override
     public void remove() {
-        querys q = querys.DELETE_BY_ID;
-        List<Object> params = new ArrayList<>();
-        params.add(getId());
-        long rs = SQL.execUpdate(q.getQ(), params, false);
+        final long rs = SQL.execUpdate(querys.DELETE_BY_ID.getQ(), List.of(getId()), false);
         if (rs == -1) {
-            logger.error("Hubo un error al intentar eliminar el disco con el id: "+getId());
+            logger.error("Hubo un error al intentar eliminar el disco con el id: {}", getId());
         }
     }
 
-    //------------------Utilidades---------
-    //-------------------------------------
-    public static Disc instanceBuilder(ResultSet rs) {
-        Disc result = new Disc();
+//------------------------------------------------------Utilidades------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
+    public static Disc instanceBuilder(final ResultSet rs) {
+        final Disc result = new Disc();
         if (rs != null) {
             try {
                 result.setId(rs.getLong("id"));
@@ -134,9 +117,8 @@ public class DiscDAO extends Disc implements IDiscDAO {
                 result.setPhoto(rs.getString("photoURL"));
                 result.setPublicationDate(rs.getDate("pub_date").toLocalDate());
                 result.setArtist(new ArtistDAO(rs.getLong("id_artist")));
-                result.setSongs(null);
-            } catch (SQLException e) {
-                logger.error("Hubo un error al instanciar un Disco con el instancebuilder en:\n"+e.getMessage());
+            } catch (final SQLException e) {
+                logger.error("Hubo un error al instanciar un Disco con el instancebuilder en:\n{}", e.getMessage());
             }
         }
         return result;

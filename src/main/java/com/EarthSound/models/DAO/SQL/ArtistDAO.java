@@ -1,7 +1,7 @@
 package com.EarthSound.models.DAO.SQL;
 
 import com.EarthSound.interfaces.IBeans.IDisc;
-import com.EarthSound.interfaces.SQL.IArtistDAO;
+import com.EarthSound.interfaces.IDAO.IArtistDAO;
 import com.EarthSound.models.beans.Artist;
 import com.EarthSound.utils.connections.SQL;
 import org.slf4j.Logger;
@@ -11,6 +11,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 public class ArtistDAO extends Artist implements IArtistDAO {
 
@@ -24,9 +25,9 @@ public class ArtistDAO extends Artist implements IArtistDAO {
         DELETE_BY_ID("DELETE FROM artist WHERE id=?"),
 
         GETDISCS("SELECT id FROM disc WHERE id_artist=? ");
-        private String q;
+        private final String q;
 
-        querys(String q) {
+        querys(final String q) {
             this.q = q;
         }
 
@@ -39,43 +40,60 @@ public class ArtistDAO extends Artist implements IArtistDAO {
         super();
     }
 
-    public ArtistDAO(long id) {
+    public ArtistDAO(final long id) {
         super();
-        List<Object> params = new ArrayList<>();
-        params.add(id);
-        ResultSet rs = SQL.execQuery(querys.SELECT_BY_ID.getQ(), params);
+        final ResultSet rs = SQL.execQuery(querys.SELECT_BY_ID.getQ(), List.of(id));
         if (rs != null) {
             try {
                 while (rs.next()) {
-                    Artist a = instanceBuilder(rs);
+                    final Artist a = instanceBuilder(rs);
                     setId(a.getId());
                     setName(a.getName());
                     setNationality(a.getNationality());
                     setPhoto(a.getPhoto());
-                    setDiscs(null);
                 }
                 rs.close();
-            } catch (SQLException e) {
-                logger.error("Hubo un error en la conexión a la base de datos al instanciar el ArtistaDAO con el id: "+id+
-                        "\nCon el mensaje:\n"+e.getMessage());
+            } catch (final SQLException e) {
+                logger.error("Hubo un error en la conexión a la base de datos al instanciar el ArtistaDAO con el id: {}\nCon el mensaje:\n{}", id, e.getMessage());
             }
         }
     }
 
     @Override
+    public List<IDisc> getDiscs() {
+        final List<IDisc> result = super.getDiscs();
+        final List<Object> params = new ArrayList<>(List.of(getId()));
+        try {
+            final ResultSet rs = SQL.execQuery(querys.GETDISCS.getQ(), params);
+            if (rs != null) {
+                result.clear();
+                while (rs.next()) {
+                    final DiscDAO w = new DiscDAO(rs.getLong("id"));
+                    w.setArtist(this);
+                    result.add(w);
+                }
+                super.setDiscs(result);
+                rs.close();
+            }
+        } catch (final SQLException e) {
+            logger.error("Hubo un error en la conexión a la base de datos al replegar los discos del artista:{}\nCon el mensaje:\n{}", getName(), e.getMessage());
+        }
+        return result;
+    }
+
+    @Override
+    public void setDiscs(final List<IDisc> discs) {
+        super.setDiscs(discs);
+    }
+
+    @Override
     public void persist() {
-        querys q;
-        List<Object> params = new ArrayList<>();
-        params.add(getName());
-        params.add(getNationality());
-        params.add(getPhoto());
-        if (getId() == -1) {
-            q = querys.INSERT;
-        } else {
-            q = querys.UPDATE_BY_ID;
+        final List<Object> params = new ArrayList<>(List.of(getName(), getNationality(), getPhoto()));
+        final querys q = (getId() == -1) ? querys.INSERT : querys.UPDATE_BY_ID;
+        if(getId() != -1){
             params.add(getId());
         }
-        long rs = SQL.execUpdate(q.getQ(), params, (q == querys.INSERT));
+        final long rs = SQL.execUpdate(q.getQ(), params, (q == querys.INSERT));
         if (q == querys.INSERT) {
             this.setId(rs);
         }
@@ -83,75 +101,39 @@ public class ArtistDAO extends Artist implements IArtistDAO {
 
     @Override
     public void remove() {
-        querys q = querys.DELETE_BY_ID;
-        List<Object> params = new ArrayList<>();
-        params.add(getId());
-        long rs = SQL.execUpdate(q.getQ(), params, false);
+        final long rs = SQL.execUpdate(querys.DELETE_BY_ID.getQ(), List.of(getId()), false);
         if (rs == -1) {
-            logger.error("Hubo un error al intentar eliminar el artista con el id: "+getId());
+            logger.error("Hubo un error al intentar eliminar el artista con el id: {}", getId());
         }
     }
 
-    @Override
-    public List<IDisc> getDiscs() {
-        List<IDisc> result = super.getDiscs();
-        List<Object> params = new ArrayList<>();
-        params.add(getId());
-        try {
-            ResultSet rs = SQL.execQuery(querys.GETDISCS.getQ(), params);
-            if (rs != null) {
-                result = new ArrayList<>();
-                while (rs.next()) {
-                    DiscDAO w = new DiscDAO(rs.getLong("id"));
-                    w.setArtist(this);
-                    result.add(w);
-                }
-                super.setDiscs(result);
-            }
-        } catch (SQLException e) {
-            logger.error("Hubo un error en la conexión a la base de datos al replegar los discos del artista:"+getName()+
-                    "\nCon el mensaje:\n"+e.getMessage());
-        }
-        return result;
-    }
-
-    @Override
-    public void setDiscs(List<IDisc> discs) {
-        super.setDiscs(discs);
-    }
-
-    //Utilidades
-
-    public static Artist instanceBuilder(ResultSet rs) {
-        Artist result = new Artist();
+//------------------------------------------------------Utilidades------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
+    public static Artist instanceBuilder(final ResultSet rs) {
+        final Artist result = new Artist();
         if (rs != null) {
             try {
                 result.setId(rs.getLong("id"));
                 result.setName(rs.getString("name"));
                 result.setNationality(rs.getString("nationality"));
                 result.setPhoto(rs.getString("photoURL"));
-                result.setDiscs(null);
-            } catch (SQLException e) {
-                logger.error("Hubo un error al instanciar un Artista con el instancebuilder en:\n"+e.getMessage());
+            } catch (final SQLException e) {
+                logger.error("Hubo un error al instanciar un Artista con el instancebuilder en:\n{}", e.getMessage());
             }
         }
         return result;
     }
 
-    private static List<Artist> list;
-
     public static List<Artist> listAll() {
+        final List<Artist> list = new CopyOnWriteArrayList<>();
         try {
-            ResultSet rs = SQL.execQuery(querys.SELECT_ALL.getQ(), null);
-            list = new ArrayList<>();
+            final ResultSet rs = SQL.execQuery(querys.SELECT_ALL.getQ(), null);
             while (rs.next()) {
-                Artist a = instanceBuilder(rs);
-                list.add(a);
+                list.add(instanceBuilder(rs));
             }
             rs.close();
-        } catch (SQLException e) {
-            logger.error("Hubo un error en la conexión a la base de datos al cargar la lista de Artistas:"+
-                    "\nCon el mensaje:\n"+e.getMessage());
+        } catch (final SQLException e) {
+            logger.error("Hubo un error en la conexión a la base de datos al cargar la lista de Artistas:\nCon el mensaje:\n{}", e.getMessage());
         }
         return list;
     }

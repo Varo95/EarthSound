@@ -5,6 +5,7 @@ import com.EarthSound.interfaces.IBeans.IDisc;
 import com.EarthSound.interfaces.IBeans.IArtist;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 public class Disc implements IDisc {
@@ -26,7 +27,7 @@ public class Disc implements IDisc {
     }
 
     public Disc() {
-        this(-1, "", null, "", null, null);
+        this(-1, "", null, "", null, new ArrayList<>());
     }
 
     @Override

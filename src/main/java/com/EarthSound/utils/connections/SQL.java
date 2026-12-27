@@ -39,7 +39,7 @@ public class SQL {
      *
      */
     public static void connect() {
-        if (dc !=null && con == null) {
+        if (dc != null && con == null) {
             org.h2.Driver b = new org.h2.Driver();
             try{
                 con = switch (dc.getType()){
@@ -59,7 +59,7 @@ public class SQL {
      * Must be called once, at the end of the app
      */
     public static void disconnect(){
-        if(con!=null){
+        if(con != null){
             try {
                 con.close();
             } catch (final SQLException e) {

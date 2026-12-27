@@ -185,7 +185,7 @@ public class Tools {
             else if (e.getClass().equals(JAXBException.class))
                 logger.error("Hubo un error en la lectura del XML: {}", e.getMessage());
             else
-                logger.error("Hubo un error desconocido: " + e.getMessage());
+                logger.error("Hubo un error desconocido: {}" , e.getMessage());
             saveXML(result);
         }
 
@@ -210,7 +210,7 @@ public class Tools {
             else if (e.getClass().equals(JAXBException.class))
                 logger.error("Hubo un error en la escritura del XML: {}", e.getMessage());
             else
-                logger.error("Hubo un error desconocido: " + e.getMessage());
+                logger.error("Hubo un error desconocido: {}", e.getMessage());
         }
     }
 
@@ -280,7 +280,7 @@ public class Tools {
             }
             result = sb.toString();
         } catch (final NoSuchAlgorithmException e) {
-            logger.error("no Provider supports a MessageDigestSpi implementation for the specified algorithm" + e.getMessage());
+            logger.error("No provider supports a MessageDigestSpi implementation for the specified algorithm {}", e.getMessage());
         }
         return result;
     }
@@ -461,7 +461,7 @@ public class Tools {
         final boolean[] stopRequested = {false};
         btn_play.setDisable(true);
         btn_play.setText("");
-        btn_play.getScene().getWindow().setOnCloseRequest(event -> {
+        btn_play.getScene().getWindow().setOnCloseRequest(_ -> {
             if (mp != null) {
                 final MediaPlayer.Status status = mp.getStatus();
                 if (status == MediaPlayer.Status.PLAYING) {
@@ -484,7 +484,7 @@ public class Tools {
                 }
             });
             mp.setOnPaused(() -> btn_play.setText("▶"));
-            btn_play.setOnAction(e -> {
+            btn_play.setOnAction(_ -> {
                 MediaPlayer.Status status = mp.getStatus();
                 if (status == MediaPlayer.Status.UNKNOWN || status == MediaPlayer.Status.HALTED)
                     return;
@@ -522,7 +522,7 @@ public class Tools {
 
     public static String downloadSong(){
         try(final YoutubeDownloader yt = YoutubeDownloader.create()){
-            final String videoUrl = Dialog.showDialogString("Descargar canción de Youtube", "Introduce la URL de youtube completa", "");
+            final String videoUrl = Dialog.showDialogString("Descargar canción de Youtube", "Introduce la URL de youtube completa", "", "https://www.youtube.com");
             final VideoInfo videoInfo = yt.videoInfo(videoUrl);
             final Format audio = videoInfo.formats().bestAudio().orElseThrow(() -> new RuntimeException("No se encontró un formato de audio para el video con id: " + videoUrl));
             final Path file = yt.download(audio, Paths.get("assets/songs", FileNames.of(videoInfo.details().title(), audio)), DownloadOptions.defaults().overwrite(true));

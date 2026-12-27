@@ -6,7 +6,6 @@ import com.EarthSound.interfaces.IBeans.IComment;
 import com.EarthSound.interfaces.IBeans.IDisc;
 import com.EarthSound.interfaces.IBeans.IPlayList;
 import com.EarthSound.interfaces.IBeans.ISong;
-import com.EarthSound.interfaces.IBeans.IUser;
 import com.EarthSound.models.DAO.SQL.ArtistDAO;
 import com.EarthSound.models.DAO.SQL.CommentDAO;
 import com.EarthSound.models.DAO.SQL.DiscDAO;
@@ -14,7 +13,9 @@ import com.EarthSound.models.DAO.SQL.PlayListDAO;
 import com.EarthSound.models.DAO.SQL.SongDAO;
 import com.EarthSound.models.DAO.SQL.UserDAO;
 import com.EarthSound.models.beans.Song;
+import com.EarthSound.utils.CommentActionsCell;
 import com.EarthSound.utils.Dialog;
+import com.EarthSound.utils.SubscriptionCell;
 import com.EarthSound.utils.Tools;
 import com.jfoenix.controls.JFXButton;
 import com.jfoenix.controls.JFXSlider;
@@ -43,7 +44,6 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.media.MediaPlayer;
 import javafx.scene.media.MediaPlayer.Status;
 import javafx.stage.Stage;
-import javafx.util.Callback;
 import javafx.util.Duration;
 
 import java.time.LocalDateTime;
@@ -91,11 +91,11 @@ public class MainController {
     @FXML
     private TableColumn<IDisc, String> column_discs;
     @FXML
-    private TableColumn<IPlayList, String> tc_pl_name, tc_pl_desc, tc_pl_creator;
+    private TableColumn<IPlayList, String> tc_pl_name, tc_pl_desc, tc_pl_creator, tc_pl_sub_unsub;
     @FXML
     private TableColumn<ISong, String> column_songs, tc_song_name;
     @FXML
-    private TableColumn<IComment, String> tc_comment_user, tc_comment_date, tc_comment_comment;
+    private TableColumn<IComment, String> tc_comment_user, tc_comment_date, tc_comment_comment, tc_comment_edit_delete;
     @FXML
     private TableView<IPlayList> table_playlist;
     @FXML
@@ -141,7 +141,7 @@ public class MainController {
         this.iview_album_playing.setImage(Tools.getImage("assets/disc_default.png", true));
         this.combobox_profile.setItems(FXCollections.observableArrayList(new ArrayList<>(List.of("Ver perfil", "Cerrar Sesión", "Salir"))));
         this.cb_search.setItems(FXCollections.observableArrayList(new ArrayList<>(List.of("Artista", "PlayList"))));
-        this.cb_playlists.setItems(FXCollections.observableArrayList(new ArrayList<>(List.of("Todas las Playist", "Mis PlayLists"))));
+        this.cb_playlists.setItems(FXCollections.observableArrayList(new ArrayList<>(List.of("Todas las PlayList", "Mis PlayLists"))));
         this.cb_playlists.getSelectionModel().select("Todas las PlayList");
         this.cb_search.getSelectionModel().select("Artista");
         this.combobox_profile.setPromptText(actual_user.getName());
@@ -440,58 +440,8 @@ public class MainController {
      * This method is used to create subscribe and unsubscribe buttons on the tableview of playlists
      */
     private void configureSubAndUnsubButtonsColumn() {
-        //Columna para boton suscribirse y desuscribirse
-        final TableColumn<IPlayList, Void> colBtnSub_unSub = new TableColumn<>("Sub/UnSub");
-        colBtnSub_unSub.setStyle("-fx-alignment: CENTER;");
-        Callback<TableColumn<IPlayList, Void>, TableCell<IPlayList, Void>> cellFactoryS = new Callback<>() {
-            @Override
-            public TableCell<IPlayList, Void> call(TableColumn<IPlayList, Void> param) {
-                return new TableCell<>() {
-                    private final JFXButton btn = new JFXButton();
-
-                    @Override
-                    public void updateItem(final Void item, final boolean empty) {
-                        super.updateItem(item, empty);
-                        if (empty) {
-                            this.setGraphic(null);
-                        } else {
-                            if (getTableView().getItems().get(getIndex()).getCreator().getId() == actual_user.getId()) {
-                                this.setGraphic(null);
-                                this.setText("¡Eres el creador!");
-                            } else {
-                                final PlayListDAO pl = new PlayListDAO(getTableView().getItems().get(getIndex()).getId());
-                                final List<IUser> sub_list = pl.getSubs();
-                                if (sub_list != null && !sub_list.isEmpty()) {
-                                    if (sub_list.contains(actual_user)) {
-                                        this.btn.setText("❎");
-                                        this.btn.setStyle("-fx-background-color: rgb(241,65,65);");
-                                        this.setGraphic(this.btn);
-                                        this.btn.setOnAction(_ -> {
-                                            if (actual_user.unSubscribe(pl))
-                                                Dialog.showInformation("¡Éxito!", "Has cancelado tu suscripcion", "Dejaste de seguir la lista: " + pl.getName());
-                                            table_playlist.setItems(FXCollections.observableArrayList(PlayListDAO.listAll()));
-                                            table_playlist.refresh();
-                                        });
-                                    }
-                                } else {
-                                    this.btn.setText("✅");
-                                    this.btn.setStyle("-fx-background-color: rgb(132,227,70);");
-                                    setGraphic(this.btn);
-                                    this.btn.setOnAction(_ -> {
-                                        if (actual_user.subscribe(pl))
-                                            Dialog.showInformation("¡Éxito!", "Te has suscrito", "Ahora sigues la lista: " + pl.getName());
-                                        table_playlist.setItems(FXCollections.observableArrayList(PlayListDAO.listAll()));
-                                        table_playlist.refresh();
-                                    });
-                                }
-                            }
-                        }
-                    }
-                };
-            }
-        };
-        colBtnSub_unSub.setCellFactory(cellFactoryS);
-        this.table_playlist.getColumns().add(colBtnSub_unSub);
+        this.tc_pl_sub_unsub.setCellFactory(_ -> new SubscriptionCell(actual_user));
+        this.tc_comment_edit_delete.setCellFactory(_ -> new CommentActionsCell(actual_user, table_playlist));
     }
 
     /**

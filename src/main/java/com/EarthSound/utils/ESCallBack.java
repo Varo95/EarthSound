@@ -16,7 +16,7 @@ public class ESCallBack<T extends IPhotoName> implements Callback<ListView<T>, L
     public ListCell<T> call(final ListView<T> o) {
         return new ListCell<>() {
             @Override
-            protected void updateItem(final T item, boolean empty) {
+            protected void updateItem(final T item, final boolean empty) {
                 super.updateItem(item, empty);
                 if (item == null || empty) {
                     setGraphic(null);

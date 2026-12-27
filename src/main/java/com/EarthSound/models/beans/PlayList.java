@@ -5,6 +5,7 @@ import com.EarthSound.interfaces.IBeans.IPlayList;
 import com.EarthSound.interfaces.IBeans.ISong;
 import com.EarthSound.interfaces.IBeans.IUser;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class PlayList implements IPlayList {
@@ -18,18 +19,19 @@ public class PlayList implements IPlayList {
     private List<IComment> comments;
     private List<IUser> subscribers;
 
-    public PlayList(long id, String name, String description, IUser creator, long nSubs, List<ISong> songs, List<IUser> subscribers) {
+    public PlayList(long id, String name, String description, IUser creator, long nSubs, List<ISong> songs, final List<IComment> comments, List<IUser> subscribers) {
         this.id = id;
         this.name = name;
         this.description = description;
         this.creator = creator;
         this.nSubs = nSubs;
         this.songs = songs;
+        this.comments = comments;
         this.subscribers = subscribers;
     }
 
     public PlayList() {
-        this(-1, "", "", null, -1, null, null);
+        this(-1, "", "", null, -1, new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
     }
 
     @Override

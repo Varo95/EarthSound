@@ -3,6 +3,7 @@ package com.EarthSound.models.beans;
 import com.EarthSound.interfaces.IBeans.IPlayList;
 import com.EarthSound.interfaces.IBeans.IUser;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class User implements IUser {
@@ -14,14 +15,16 @@ public class User implements IUser {
     private List<IPlayList> subsPlaylists;
     private boolean disabled;
 
-    public User(long id, String name, String passwd, String photoURL) {
+    public User(long id, String name, String passwd, String photoURL, final List<IPlayList> subsPlaylists) {
         this.id = id;
         this.name = name;
         this.passwd = passwd;
         this.photoURL = photoURL;
+        this.subsPlaylists = subsPlaylists;
     }
+
     public User() {
-        this(-1, "", "", "");
+        this(-1, "", "", "", new ArrayList<>());
     }
 
     @Override

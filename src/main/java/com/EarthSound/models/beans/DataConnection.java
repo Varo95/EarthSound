@@ -11,8 +11,8 @@ public class DataConnection {
     public enum types {
         MYSQL("MySQL"),
         H2("H2");
-        private String ct;
-        types(String ct) { this.ct = ct; }
+        private final String ct;
+        types(final String ct) { this.ct = ct; }
         public String getCt(){ return this.ct; }
     }
 

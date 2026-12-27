@@ -3,6 +3,7 @@ package com.EarthSound.models.beans;
 import com.EarthSound.interfaces.IBeans.IArtist;
 import com.EarthSound.interfaces.IBeans.IDisc;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class Artist implements IArtist {
@@ -22,7 +23,7 @@ public class Artist implements IArtist {
     }
 
     public Artist() {
-        this(-1, "", "", "", null);
+        this(-1, "", "", "", new ArrayList<>());
     }
 
     @Override
